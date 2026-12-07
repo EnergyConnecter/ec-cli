@@ -72,6 +72,14 @@ fn pty_pair() -> (std::fs::File, std::os::fd::OwnedFd) {
     }
 }
 
+// On Windows a child without SystemRoot cannot load Winsock (os error 10106), so env_clear()
+// would turn every request into a transport error. Unix has no such variable.
+fn keep_windows_sockets(c: &mut Command) {
+    if let Some(v) = std::env::var_os("SystemRoot") {
+        c.env("SystemRoot", v);
+    }
+}
+
 fn run_with(home: &PathBuf, args: &[&str], envs: &[(&str, &str)], input: Input) -> Out {
     assert!(!envs.iter().any(|(k, _)| *k == "EC_KEYCHAIN_SERVICE"), "a test must not pick its own keychain service");
     #[allow(unused_mut)]
@@ -79,9 +87,9 @@ fn run_with(home: &PathBuf, args: &[&str], envs: &[(&str, &str)], input: Input) 
     #[allow(unused_mut)]
     let mut err_slave: Option<Stdio> = None;
     let mut c = Command::new(env!("CARGO_BIN_EXE_ec"));
-    c.args(args)
-        .env_clear()
-        .env("HOME", home)
+    c.args(args).env_clear();
+    keep_windows_sockets(&mut c);
+    c.env("HOME", home)
         .env("XDG_CONFIG_HOME", home.join("cfg"))
         .env("EC_KEYCHAIN", "off")
         .env("EC_KEYCHAIN_SERVICE", harness_service(home))

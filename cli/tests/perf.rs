@@ -44,6 +44,10 @@ fn command(args: &[&str], url: &str) -> Command {
         .env("HOME", std::env::temp_dir())
         .stdin(Stdio::null())
         .stderr(Stdio::null());
+    // On Windows a child without SystemRoot cannot load Winsock (os error 10106).
+    if let Some(v) = std::env::var_os("SystemRoot") {
+        c.env("SystemRoot", v);
+    }
     c
 }
 

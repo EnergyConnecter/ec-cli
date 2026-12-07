@@ -1,0 +1,4 @@
+# Every text file checks out with LF on every OS. Without this, Git for Windows turns the
+# include_str!-embedded files (SKILL.md, README.md, the contract JSON) into CRLF, and the
+# Windows binary prints them with \r.
+* text=auto eol=lf

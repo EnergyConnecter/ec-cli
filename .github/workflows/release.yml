@@ -1,0 +1,366 @@
+name: release
+
+# Builds, signs, attests and publishes `ec` when the mirror pushes a tag v<version>.
+# The monorepo workflow cli-mirror.yml creates that tag; nothing here runs without it.
+#
+# One reviewer environment, three approvals per release. Environment `release` (required reviewer
+# Jared, deployment rule: tags v* only) holds every Apple secret, the variable APPLE_TEAM_ID and
+# TAP_DEPLOY_KEY. Only `sign`, `publish` and `homebrew` name it, so a release waits for three
+# approvals: one before anything is signed, one before the Release is created, one before the
+# formula is pushed. No other job names an environment, and `publish` reads no secret. A `needs:`
+# chain is not a gate: whoever can push a v* tag controls this file at that tag and could delete a
+# `needs:` line. The environment's reviewer is the gate: a job that does not name it cannot read
+# its secrets, and `publish` names it so that no Release, signed or not, goes up without approval.
+# Secrets are read in the one step that uses them, never in a job-level env. Recovery if main of this
+# repo moves between the tag and the approval: preflight fails its head-of-main check. Delete the tag
+# v<version> here, then dispatch the monorepo mirror workflow again.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  preflight:
+    name: preflight
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: The tag is the head of main and matches Cargo.toml
+        id: v
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          head=$(git ls-remote "https://github.com/$GITHUB_REPOSITORY.git" refs/heads/main | cut -f1)
+          [ "$head" = "$GITHUB_SHA" ] || { echo "::error::$GITHUB_SHA is not the head of main ($head)"; exit 1; }
+          version=${TAG#v}
+          [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::tag $TAG is not vX.Y.Z"; exit 1; }
+          have=$(awk '/^\[package\]/{p=1;next} /^\[/{p=0} p&&/^version[ ]*=/{gsub(/[^0-9.]/,"",$0); print; exit}' cli/Cargo.toml)
+          [ "$have" = "$version" ] || { echo "::error::tag $TAG differs from cli/Cargo.toml ($have)"; exit 1; }
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+  build:
+    name: build (${{ matrix.name }})
+    needs: preflight
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+        working-directory: cli
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - { name: linux-x64, os: ubuntu-24.04, targets: x86_64-unknown-linux-musl }
+          - { name: linux-arm64, os: ubuntu-24.04-arm, targets: aarch64-unknown-linux-musl }
+          - { name: macos, os: macos-14, targets: 'aarch64-apple-darwin x86_64-apple-darwin' }
+          - { name: windows, os: windows-2022, targets: x86_64-pc-windows-msvc }
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Install musl-tools
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends musl-tools
+      - name: Build and package
+        env:
+          TARGETS: ${{ matrix.targets }}
+          VERSION: ${{ needs.preflight.outputs.version }}
+          RUSTFLAGS: ${{ runner.os == 'Windows' && '-C target-feature=+crt-static' || '' }}
+        run: |
+          set -euo pipefail
+          rustup toolchain install
+          host=$(rustc -vV | sed -n 's/^host: //p')
+          mkdir -p out
+          for t in $TARGETS; do
+            rustup target add "$t"
+            cargo build --release --locked --target "$t"
+            bin=target/$t/release/ec
+            [ "$RUNNER_OS" = Windows ] && bin=$bin.exe
+            # `ec --version` must print exactly "ec <version>". An x86_64 macOS binary needs Rosetta
+            # on this arm64 runner: try it, warn if it cannot run.
+            if [ "$t" = "$host" ]; then
+              [ "$("$bin" --version)" = "ec $VERSION" ] || { echo "::error::$t: ec --version is not 'ec $VERSION'"; exit 1; }
+            elif [ "$t" = x86_64-apple-darwin ]; then
+              [ "$(arch -x86_64 "$bin" --version 2>/dev/null)" = "ec $VERSION" ] || echo "::warning::$t: could not run under Rosetta, version unchecked"
+            fi
+            case $t in
+              *-linux-musl)
+                size=$(stat -c %s "$bin")
+                [ "$size" -le 8388608 ] || { echo "::error::$t binary is $size bytes, over 8 MiB"; exit 1; }
+                phdrs=$(readelf -l "$bin")
+                [ "$(printf '%s\n' "$phdrs" | grep -c INTERP || true)" -eq 0 ] || { echo "::error::$t binary is not static"; exit 1; }
+                tar -czf "out/ec-$t.tar.gz" -C "$(dirname "$bin")" ec ;;
+              *-apple-darwin)
+                mkdir -p "out/$t"; cp "$bin" "out/$t/ec" ;;
+              *-windows-msvc)
+                cp "$bin" ec.exe
+                powershell -NoProfile -Command "Compress-Archive -Path ec.exe -DestinationPath out/ec-$t.zip" ;;
+            esac
+          done
+      - name: Upload the unsigned macOS binaries
+        if: matrix.name == 'macos'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: unsigned-macos
+          path: cli/out
+          if-no-files-found: error
+      - name: Upload the archives
+        if: matrix.name != 'macos'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: dist-${{ matrix.name }}
+          path: cli/out/ec-*
+          if-no-files-found: error
+
+  sign:
+    name: sign and notarize (macOS)
+    needs: [preflight, build]
+    runs-on: macos-14
+    timeout-minutes: 45
+    environment: release
+    steps:
+      # MACOS_SIGNING (a `release` environment variable): unset means Developer ID signing and
+      # notarization, failing closed on a missing secret; `adhoc` means an ad-hoc signature only, for
+      # releases before the team has a Developer ID certificate (EC-8221). Any other value fails.
+      - name: Every signing secret is set
+        env:
+          MACOS_SIGNING: ${{ vars.MACOS_SIGNING }}
+          HAVE_CERT: ${{ secrets.MACOS_CERT_P12_BASE64 != '' }}
+          HAVE_CERT_PW: ${{ secrets.MACOS_CERT_PASSWORD != '' }}
+          HAVE_API_KEY: ${{ secrets.APPLE_API_KEY_P8 != '' }}
+          HAVE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID != '' }}
+          HAVE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER_ID != '' }}
+          HAVE_TEAM: ${{ vars.APPLE_TEAM_ID != '' }}
+        run: |
+          case "$MACOS_SIGNING" in
+            '') ;;
+            adhoc) echo "::warning::MACOS_SIGNING=adhoc: macOS binaries get an ad-hoc signature, not Developer ID, and are not notarized"; exit 0 ;;
+            *) echo "::error::MACOS_SIGNING must be unset or 'adhoc', not '$MACOS_SIGNING'"; exit 1 ;;
+          esac
+          missing=0
+          for v in HAVE_CERT HAVE_CERT_PW HAVE_API_KEY HAVE_API_KEY_ID HAVE_API_ISSUER HAVE_TEAM; do
+            if [ "${!v}" != true ]; then echo "::error::missing secret or variable behind $v"; missing=1; fi
+          done
+          exit "$missing"
+      - name: Download the unsigned binaries
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: unsigned-macos
+          path: unsigned
+      - name: Sign, notarize and package
+        if: vars.MACOS_SIGNING != 'adhoc'
+        env:
+          P12_B64: ${{ secrets.MACOS_CERT_P12_BASE64 }}
+          P12_PASSWORD: ${{ secrets.MACOS_CERT_PASSWORD }}
+          API_KEY_P8: ${{ secrets.APPLE_API_KEY_P8 }}
+          API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          API_ISSUER_ID: ${{ secrets.APPLE_API_ISSUER_ID }}
+          TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
+        run: |
+          set -euo pipefail
+          umask 077
+          kc="$RUNNER_TEMP/sign.keychain-db"
+          kcpw=$(uuidgen)
+          cleanup() { security delete-keychain "$kc" 2>/dev/null || true; rm -f "$RUNNER_TEMP/cert.p12" "$RUNNER_TEMP/api-key.p8"; }
+          trap cleanup EXIT
+          printf '%s' "$P12_B64" | base64 --decode > "$RUNNER_TEMP/cert.p12"
+          printf '%s' "$API_KEY_P8" > "$RUNNER_TEMP/api-key.p8"
+          security create-keychain -p "$kcpw" "$kc"
+          security set-keychain-settings -lut 3600 "$kc"
+          security unlock-keychain -p "$kcpw" "$kc"
+          security import "$RUNNER_TEMP/cert.p12" -k "$kc" -P "$P12_PASSWORD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$kcpw" "$kc" > /dev/null
+          ident=$(security find-identity -v -p codesigning "$kc" | awk -F'"' '/Developer ID Application/ {print $2; exit}')
+          [[ $ident == *"($TEAM_ID)"* ]] || { echo "::error::no Developer ID Application identity for team $TEAM_ID"; exit 1; }
+          mkdir -p out
+          for dir in unsigned/*/; do
+            t=$(basename "$dir")
+            # download-artifact does not keep the executable bit.
+            chmod 755 "$dir/ec"
+            codesign --force --options runtime --timestamp --keychain "$kc" --sign "$ident" "$dir/ec"
+            codesign --verify --strict --verbose=2 "$dir/ec"
+            ditto -c -k --keepParent "$dir/ec" "$RUNNER_TEMP/$t.zip"
+            xcrun notarytool submit "$RUNNER_TEMP/$t.zip" --key "$RUNNER_TEMP/api-key.p8" --key-id "$API_KEY_ID" \
+              --issuer "$API_ISSUER_ID" --wait --timeout 30m --output-format json | tee "$RUNNER_TEMP/$t.json"
+            [ "$(plutil -extract status raw -o - "$RUNNER_TEMP/$t.json")" = Accepted ] || { echo "::error::$t was not notarized"; exit 1; }
+            tar -czf "out/ec-$t.tar.gz" -C "$dir" ec
+          done
+      - name: Ad-hoc sign and package
+        if: vars.MACOS_SIGNING == 'adhoc'
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          for dir in unsigned/*/; do
+            t=$(basename "$dir")
+            # download-artifact does not keep the executable bit.
+            chmod 755 "$dir/ec"
+            codesign --force --sign - "$dir/ec"
+            codesign --verify --strict --verbose=2 "$dir/ec"
+            tar -czf "out/ec-$t.tar.gz" -C "$dir" ec
+          done
+      - name: Upload the signed archives
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: dist-macos
+          path: out/ec-*
+          if-no-files-found: error
+
+  attest:
+    name: checksums and provenance
+    needs: [build, sign]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - name: Download every archive
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: dist-*
+          merge-multiple: true
+          path: dist
+      - name: SHA256SUMS
+        working-directory: dist
+        run: |
+          set -euo pipefail
+          [ "$(ls ec-* | wc -l)" -eq 5 ] || { echo "::error::expected 5 archives"; ls; exit 1; }
+          sha256sum ec-* > SHA256SUMS
+          cat SHA256SUMS
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: dist/ec-*
+      - name: Keep the release files
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: release-files
+          path: dist/*
+          if-no-files-found: error
+
+  publish:
+    name: publish the GitHub Release
+    needs: [preflight, attest]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: release
+    permissions:
+      contents: write
+    steps:
+      - name: Download the release files
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-files
+          path: dist
+      - name: Create the Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+          VERSION: ${{ needs.preflight.outputs.version }}
+          MACOS_SIGNING: ${{ vars.MACOS_SIGNING }}
+        run: |
+          set -euo pipefail
+          notes=()
+          if [ "$MACOS_SIGNING" = adhoc ]; then
+            notes=(--notes "The macOS binaries in this release are ad-hoc signed, not Developer ID signed or notarized. Homebrew and install.sh installs run as is; see the README if you download an archive with a browser.")
+          fi
+          gh release create "$TAG" dist/* --repo "$GITHUB_REPOSITORY" --verify-tag --title "ec $VERSION" --generate-notes "${notes[@]}"
+
+  homebrew:
+    name: bump the Homebrew formula
+    needs: [preflight, publish]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: release
+    steps:
+      - name: The tap deploy key is set
+        env:
+          HAVE_TAP_KEY: ${{ secrets.TAP_DEPLOY_KEY != '' }}
+        run: |
+          if [ "$HAVE_TAP_KEY" != true ]; then echo "::error::missing secret TAP_DEPLOY_KEY"; exit 1; fi
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Render the formula from the published SHA256SUMS
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+          VERSION: ${{ needs.preflight.outputs.version }}
+        run: |
+          set -euo pipefail
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern SHA256SUMS
+          dist/render-formula.sh "$VERSION" SHA256SUMS > "$RUNNER_TEMP/ec-cli.rb"
+      - name: Push the formula to the tap
+        env:
+          TAP_DEPLOY_KEY: ${{ secrets.TAP_DEPLOY_KEY }}
+          VERSION: ${{ needs.preflight.outputs.version }}
+        run: |
+          set -euo pipefail
+          umask 077
+          printf '%s\n' "$TAP_DEPLOY_KEY" > "$RUNNER_TEMP/tap_key"
+          trap 'rm -f "$RUNNER_TEMP/tap_key"' EXIT
+          printf '%s\n' 'github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl' > "$RUNNER_TEMP/known_hosts"
+          GIT=/usr/bin/git
+          export GIT_SSH_COMMAND="/usr/bin/ssh -i $RUNNER_TEMP/tap_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$RUNNER_TEMP/known_hosts"
+          $GIT clone --depth 1 git@github.com:EnergyConnecter/homebrew-tap.git "$RUNNER_TEMP/tap"
+          cd "$RUNNER_TEMP/tap"
+          $GIT checkout -q -B main
+          mkdir -p Formula
+          cp "$RUNNER_TEMP/ec-cli.rb" Formula/ec-cli.rb
+          $GIT add Formula/ec-cli.rb
+          if $GIT diff --cached --quiet; then echo "Formula already at $VERSION."; exit 0; fi
+          $GIT config user.name "ec-cli release"
+          $GIT config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          $GIT commit -q -m "ec-cli $VERSION"
+          $GIT push origin main
+
+  smoke:
+    name: install smoke test (${{ matrix.os }})
+    needs: [preflight, homebrew]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        # arm64 macOS only: an Intel runner is not in this matrix.
+        os: [macos-14, ubuntu-24.04]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Install with the shell installer
+        env:
+          VERSION: ${{ needs.preflight.outputs.version }}
+        run: |
+          set -euo pipefail
+          cat install.sh | EC_VERSION="$VERSION" EC_INSTALL_DIR="$RUNNER_TEMP/bin" sh
+          [ "$("$RUNNER_TEMP/bin/ec" --version)" = "ec $VERSION" ]
+      - name: Install with Homebrew
+        env:
+          VERSION: ${{ needs.preflight.outputs.version }}
+          HOMEBREW_NO_AUTO_UPDATE: '1'
+        run: |
+          set -euo pipefail
+          # Homebrew is installed on the Ubuntu image but not on PATH.
+          if [ "$RUNNER_OS" = Linux ]; then eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"; fi
+          brew install energyconnecter/tap/ec-cli
+          [ "$(ec --version)" = "ec $VERSION" ]
+          brew test ec-cli

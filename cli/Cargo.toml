@@ -1,0 +1,53 @@
+[package]
+name = "ec"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.85"
+description = "Energy Connect command-line client for the public API"
+publish = false
+license = "Apache-2.0"
+repository = "https://github.com/EnergyConnecter/ec-cli"
+
+[lib]
+name = "ec_core"
+path = "src/lib.rs"
+
+[[bin]]
+name = "ec"
+path = "src/main.rs"
+
+[dependencies]
+# Builder API only: no derive, so no proc-macro build cost.
+clap = { version = "4", default-features = false, features = ["std", "help", "usage", "error-context", "suggestions"] }
+# Sync HTTP, rustls + ring + bundled webpki roots. No async runtime.
+ureq = { version = "2", default-features = false, features = ["tls"] }
+serde_json = "1"
+# Native stores on macOS and Windows; Linux Secret Service over pure-Rust zbus (async-io, no tokio).
+keyring = { version = "3", default-features = false }
+# Hidden TTY prompt for `ec auth login`.
+rpassword = "7"
+# Random Idempotency-Keys.
+getrandom = "0.4"
+# The confirm token's HMAC-SHA256 and SHA-256. Already in the tree through rustls: no new package.
+ring = { version = "0.17", default-features = false }
+# The PDF tool's bytes as an MCP resource blob. Already in the tree through ureq: one new edge.
+base64 = "0.23"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+keyring = { version = "3", default-features = false, features = ["apple-native"] }
+
+[target.'cfg(target_os = "windows")'.dependencies]
+keyring = { version = "3", default-features = false, features = ["windows-native"] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+keyring = { version = "3", default-features = false, features = ["async-secret-service", "async-io", "crypto-rust"] }
+
+[dev-dependencies]
+libc = "0.2"
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

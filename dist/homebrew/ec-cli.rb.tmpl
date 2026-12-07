@@ -1,0 +1,40 @@
+# Rendered by dist/render-formula.sh from the release's SHA256SUMS. Do not edit by hand.
+class EcCli < Formula
+  desc "Energy Connect command-line client for the public API"
+  homepage "https://github.com/EnergyConnecter/ec-cli"
+  version "@VERSION@"
+  license "Apache-2.0"
+
+  on_macos do
+    on_arm do
+      url "https://github.com/EnergyConnecter/ec-cli/releases/download/v@VERSION@/ec-aarch64-apple-darwin.tar.gz"
+      sha256 "@SHA_AARCH64_APPLE_DARWIN@"
+    end
+    on_intel do
+      url "https://github.com/EnergyConnecter/ec-cli/releases/download/v@VERSION@/ec-x86_64-apple-darwin.tar.gz"
+      sha256 "@SHA_X86_64_APPLE_DARWIN@"
+    end
+  end
+
+  on_linux do
+    on_arm do
+      url "https://github.com/EnergyConnecter/ec-cli/releases/download/v@VERSION@/ec-aarch64-unknown-linux-musl.tar.gz"
+      sha256 "@SHA_AARCH64_UNKNOWN_LINUX_MUSL@"
+    end
+    on_intel do
+      url "https://github.com/EnergyConnecter/ec-cli/releases/download/v@VERSION@/ec-x86_64-unknown-linux-musl.tar.gz"
+      sha256 "@SHA_X86_64_UNKNOWN_LINUX_MUSL@"
+    end
+  end
+
+  # homebrew-core has an unrelated `ec` formula that also installs bin/ec.
+  conflicts_with "ec"
+
+  def install
+    bin.install "ec"
+  end
+
+  test do
+    assert_equal "ec #{version}", shell_output("#{bin}/ec --version").strip
+  end
+end

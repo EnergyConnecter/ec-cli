@@ -166,6 +166,8 @@ check_all() {
     job_body "$r" "$j" | grep -qxF "    if: github.event_name == 'push'" || v "release.yml: $j must run on a tag push only"
   done
   job_body "$r" preflight | grep -qF '"$GITHUB_REF" = refs/heads/main' || v "release.yml: a dry run must be refused off main"
+  # The sign job runs on macOS /bin/bash 3.2 (the dry run of 2026-12-08 died on mapfile, exit 127).
+  job_body "$r" sign | grep -qE '\b(mapfile|readarray)\b|declare -A' && v "release.yml: the sign job runs on bash 3.2: no mapfile, readarray or declare -A"
   # download-artifact drops the mode: sign must chmod each ec before codesign and tar.
   local cm co
   cm=$(job_body "$r" sign | grep -n 'chmod 755 "$dir/ec"' | head -1 | cut -d: -f1)
@@ -219,6 +221,7 @@ mutant "tap key read in the sign job" release.yml 's/^          TEAM_ID: ${{ var
 mutant "an unlisted secret" release.yml 's/^          TEAM_ID: ${{ vars.APPLE_TEAM_ID }}$/&\n          K: ${{ secrets.SOMETHING_ELSE }}/' "unexpected secret"
 mutant "ad-hoc step runs unconditionally" release.yml "/^        if: vars.MACOS_SIGNING == 'adhoc'\$/d" "the ad-hoc step must run only when"
 mutant "Developer ID step skipped when signing is on" release.yml "s/^        if: vars.MACOS_SIGNING != 'adhoc'\$/        if: false/" "the Developer ID step must run only when"
+mutant "bash 4 builtin in the sign job" release.yml 's/^          search=()$/          mapfile -t search < \/dev\/null/' 'runs on bash 3.2'
 mutant "unknown MACOS_SIGNING accepted" release.yml "/MACOS_SIGNING must be unset or 'adhoc'/d" "an unknown MACOS_SIGNING value must fail"
 mutant "head-of-main check removed" release.yml '/refs\/heads\/main/d' "no GITHUB_SHA == head of main check"
 mutant "brew not put on PATH on Linux" release.yml '/brew shellenv/d' "does not put Homebrew on PATH"

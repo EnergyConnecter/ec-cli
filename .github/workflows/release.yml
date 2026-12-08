@@ -202,8 +202,10 @@ jobs:
           step "import the certificate" security import "$RUNNER_TEMP/cert.p12" -k "$kc" -P "$P12_PASSWORD" -T /usr/bin/codesign
           # codesign and find-identity build the certificate chain from the keychain search list,
           # which on a fresh runner does not include a keychain made here.
-          mapfile -t search < <(security list-keychains -d user | sed -E 's/^[[:space:]]*"(.*)"$/\1/')
-          step "add the keychain to the search list" security list-keychains -d user -s "$kc" "${search[@]}"
+          # macOS ships bash 3.2, which has no bash 4 builtins.
+          search=()
+          while IFS= read -r k; do search+=("$k"); done < <(security list-keychains -d user | sed -E 's/^[[:space:]]*"(.*)"$/\1/')
+          step "add the keychain to the search list" security list-keychains -d user -s "$kc" ${search[@]+"${search[@]}"}
           echo "the keychain holds (class and label only):"
           security dump-keychain "$kc" | grep -E '^class:|"labl"' || true
           step "allow codesign to use the key" security set-key-partition-list -S apple-tool:,apple: -s -k "$kcpw" "$kc" > /dev/null

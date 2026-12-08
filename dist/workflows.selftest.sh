@@ -85,7 +85,9 @@ AWK
 step_body() { awk -v n="$2" '/^      - name:/ { on = ($0 == "      - name: " n) } /^  [A-Za-z0-9_-]+:[ ]*$/ { on = 0 } on' "$1"; }
 
 # job_body <workflow> <job>: the lines of one job.
-job_body() { awk -v j="$2" '/^  [A-Za-z0-9_-]+:[ ]*$/ { on = ($1 == j ":") } on' "$1"; }
+# Exit 141 is SIGPIPE: `job_body | grep -q` stops reading at the first match, and under pipefail
+# awk's next write would fail the rule on a body over its 4 KB buffer (sign is about 6 KB).
+job_body() { awk -v j="$2" '/^  [A-Za-z0-9_-]+:[ ]*$/ { on = ($1 == j ":") } on' "$1" || [ $? = 141 ]; }
 
 # check_all <dir holding ci.yml release.yml audit.yml bump.yml>: prints each violation, fails if
 # there is one.

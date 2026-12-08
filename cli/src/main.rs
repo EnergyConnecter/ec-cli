@@ -489,7 +489,7 @@ fn read(c: &Command, mut args: Map<String, Value>, m: &ArgMatches) -> Result<(),
     let all = flag(m, "all");
     let ctx = session(m, true)?;
     let mut page = args.get("page").and_then(Value::as_u64).unwrap_or(1);
-    // An updatedSince walk pages by cursor; the API ignores `page` there (EC-4798).
+    // An updatedSince walk pages by cursor; the API ignores `page` there.
     let sync = args.contains_key("updatedSince");
     if sync && all {
         args.remove("page");
@@ -858,8 +858,8 @@ mod tests {
     fn after_help_lists_the_waiting_tools_and_is_absent_when_none_wait() {
         assert_eq!(after_help(&[]), None);
         assert_eq!(
-            after_help(&[("a", "EC-1"), ("b", "EC-2")]).as_deref(),
-            Some("Catalog tools with no command yet: a (EC-1), b (EC-2)")
+            after_help(&[("a", "t1"), ("b", "t2")]).as_deref(),
+            Some("Catalog tools with no command yet: a (t1), b (t2)")
         );
     }
 

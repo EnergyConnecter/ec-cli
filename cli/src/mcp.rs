@@ -1,4 +1,4 @@
-//! `ec mcp`: a stdio MCP server over the shared tool catalog (EC-4304). Newline-delimited
+//! `ec mcp`: a stdio MCP server over the shared tool catalog. Newline-delimited
 //! JSON-RPC 2.0, one request at a time, no handshake state. Every tool runs through
 //! `ec_core::execute`, so the confirm-token flow and the retry rules are the CLI's.
 //!
@@ -36,7 +36,7 @@ pub const SMS_NOT_SENT_NOTE: &str = "The dispatch was recorded but the SMS was n
 pub const INVOICE_EMAIL_NOT_SENT_NOTE: &str = "The invoice was issued but the payer email was not sent. Tell the user. Do not call issue_invoice again: the invoice is already issued.";
 const PDF_HINT: &str = "Tell the user to download this PDF with the ec command line tool: `ec invoices pdf`.";
 
-/// Mirrors `hasScope` in `backend/src/middleware/requireScope.ts`.
+/// Follows the API's own `hasScope` check.
 pub fn has_scope(owned: &[String], required: &str) -> bool {
     let has = |s: &str| owned.iter().any(|o| o == s);
     if has("*") || has("admin") || has(required) {
@@ -396,7 +396,7 @@ mod tests {
         s.iter().map(|x| x.to_string()).collect()
     }
 
-    /// Every case of `backend/tests/middleware/require-scope.test.ts` (`hasScope`).
+    /// Every case of the API's own `hasScope` test.
     #[test]
     fn has_scope_matches_the_backend_cases() {
         for (have, need, want) in [

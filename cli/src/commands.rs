@@ -160,7 +160,7 @@ mod tests {
             let tool = catalog::tool(c.tool).unwrap();
             let record = record_schema(&spec, tool);
             for col in c.columns {
-                // EC-7841: output::with_pricing fills `pricing` from `productPricing`, so the spec carries that.
+                // output::with_pricing fills `pricing` from `productPricing`, so the spec carries that.
                 let col = if *col == "pricing" { "productPricing" } else { *col };
                 let mut s = record.clone();
                 for part in col.split('.') {

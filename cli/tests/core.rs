@@ -801,7 +801,7 @@ fn the_key_never_appears_in_a_preview_or_a_refusal() {
     }
 }
 
-// ── the per-call deadline (EC-4304) ─────────────────────────────────
+// ── the per-call deadline ─────────────────────────────────
 
 use std::sync::atomic::{AtomicU64, Ordering};
 

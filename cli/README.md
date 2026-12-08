@@ -3,9 +3,9 @@
 A single static binary for the Energy Connect public API (`/v1/public`). It is driven by the shared tool
 catalog `contract/tools.json`, which is compiled in, so the CLI and `ec mcp` cannot drift apart.
 
-Slice 1 (EC-4303): auth, the read commands and `ec orders create`. Slice B (EC-7825): `ec bids list` and the
-four destructive commands, each previewed first and then confirmed. Slice C (EC-7826): the five carrier
-writes, bid, accept, dispatch, pick up and deliver. Released binaries live on the public mirror, EnergyConnecter/ec-cli (EC-7827; see Install a release).
+Commands cover auth, the read commands, `ec orders create`, `ec bids list`, the destructive commands (each
+previewed first and then confirmed) and the carrier writes: bid, accept, dispatch, pick up and deliver.
+Released binaries are on this repository's Releases page; see Install a release.
 
 ## Install a release
 
@@ -17,7 +17,6 @@ brew install energyconnecter/tap/ec-cli
 The script checks the archive against `SHA256SUMS` and installs `ec` into `~/.local/bin` (`EC_INSTALL_DIR`
 changes it, `EC_VERSION` pins a release), without elevated privileges. The checksum guards against a corrupt
 download. To check that a release is authentic, run `gh attestation verify <archive> --repo EnergyConnecter/ec-cli`.
-The public repository is a mirror that CI publishes from this directory.
 
 ## Install from source
 
@@ -152,7 +151,7 @@ it expires.
 - `--dry-run` works on all four: it sends nothing, needs no key, and prints the write request with
   `X-API-Key: [REDACTED]`. Its `Idempotency-Key` is a random one; the key a real confirm sends comes from the
   token, not from the dry-run output.
-- `ec mcp` (EC-4304) gets the same behaviour by calling `ec_core::execute`, which returns
+- `ec mcp` gets the same behaviour by calling `ec_core::execute`, which returns
   `ToolOutput::Preview` and does the checking itself. A refused token (`expired`, `mismatch`, `malformed`,
   `changed`) comes back as `ToolOutput::Preview` with `refused` set and a new token, not as an error.
   `ec_core::prepare` only builds a request (for `--dry-run`); it sends nothing and checks no token.

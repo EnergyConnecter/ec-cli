@@ -4,8 +4,28 @@
 Claude Desktop, Claude Code, Codex and Cursor (`ec mcp`). The full command reference is in
 [`cli/README.md`](cli/README.md).
 
-This repository is a read-only mirror. CI publishes it from the Energy Connect source tree, and the
-Releases here carry the signed binaries. It does not take pull requests; see [CONTRIBUTING.md](CONTRIBUTING.md).
+## Set up with your AI agent
+
+Paste this into Claude Code, Codex, Cursor or any coding agent that can run shell commands:
+
+```text
+Set up the Energy Connect `ec` command-line client on this machine.
+
+1. Install it. On macOS or Linux with Homebrew: `brew install energyconnecter/tap/ec-cli`. Otherwise run
+   `curl --proto '=https' --tlsv1.2 -fsSL https://raw.githubusercontent.com/EnergyConnecter/ec-cli/main/install.sh | sh`.
+   Check it with `ec --version`.
+2. Ask me to create an API key in the Energy Connect portal under Settings > API keys. Use a sandbox
+   (ec_test_) key unless I say I want live data.
+3. Do not ask for the key, and do not run the login yourself. Tell me to run `ec auth login` in my own
+   terminal and paste the key at its hidden prompt. Never put the key in a command line, a file or this chat.
+4. When I say I am done, run `ec auth status` and tell me the company and key type it shows. If it fails,
+   show me the error and stop.
+5. Then give yourself access, whichever fits this tool: run `ec skill --agents` and add its output to this
+   project's agent instructions file (AGENTS.md or CLAUDE.md), or configure `ec mcp` as an MCP server
+   (command `ec`, args `mcp`; add `--sandbox` for a sandbox key). Ask me which I prefer if both would work.
+6. Read `ec skill` before you run any command that writes. Preview first and get my explicit yes for each
+   write.
+```
 
 ## Install
 
@@ -46,6 +66,10 @@ instead, macOS blocks it the first time; run `xattr -d com.apple.quarantine ec` 
 ec auth login      # reads your API key from a hidden prompt or stdin
 ec --version
 ```
+
+## Contributing
+
+Pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) for how to build, test and propose a change.
 
 ## Security and license
 

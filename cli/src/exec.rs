@@ -1,5 +1,5 @@
 //! The library entry points: `prepare` and `execute`. The bin only maps `ExecError`
-//! to an exit code; `ec mcp` (EC-4304) calls these by tool name with no clap tree.
+//! to an exit code; `ec mcp` calls these by tool name with no clap tree.
 
 use crate::catalog;
 use crate::client;
@@ -115,8 +115,7 @@ fn find_tool(tool: &str) -> Result<&'static Value, ExecError> {
 }
 
 /// Properties the server parses with zod's `z.iso.datetime()`, which is stricter than the catalog's
-/// `date-time` format: UTC `Z` only, seconds required, `T` separator. (`mark_invoice_paid.paidAt`,
-/// `backend/src/modules/invoices/invoices.schema.ts`.) Rejected here, before a token is minted.
+/// `date-time` format: UTC `Z` only, seconds required, `T` separator. (`mark_invoice_paid.paidAt`.) Rejected here, before a token is minted.
 const ISO_UTC_ONLY: &[(&str, &str)] = &[("mark_invoice_paid", "paidAt")];
 
 fn check_args(t: &Value, args: &Value) -> Result<(), ExecError> {
@@ -265,7 +264,7 @@ fn normalize(envelope: Option<&str>, mut body: Value) -> Value {
             let m = &body["meta"];
             let mut out =
                 list(data, n(&m["page"]), n(&m["pageSize"]), m["hasMore"].as_bool().unwrap_or(false), n(&m["total"]));
-            // Only an updatedSince walk sends nextCursor (EC-4798).
+            // Only an updatedSince walk sends nextCursor.
             if let Some(c) = m["nextCursor"].as_str() {
                 out["nextCursor"] = c.into();
             }
@@ -311,7 +310,7 @@ mod tests {
             json!({"success": true, "data": [1, 2], "meta": {"total": 9, "page": 2, "pageSize": 2, "hasMore": true}}),
         );
         assert_eq!(meta, json!({"items": [1, 2], "page": 2, "pageSize": 2, "hasMore": true, "total": 9}));
-        // An updatedSince walk's meta is { pageSize, hasMore, nextCursor } (EC-4798).
+        // An updatedSince walk's meta is { pageSize, hasMore, nextCursor }.
         let sync = normalize(
             Some("meta"),
             json!({"success": true, "data": [1], "meta": {"pageSize": 1, "hasMore": true, "nextCursor": "c1"}}),

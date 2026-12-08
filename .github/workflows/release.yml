@@ -14,9 +14,15 @@ name: release
 # Secrets are read in the one step that uses them, never in a job-level env. Recovery if main of this
 # repo moves between the tag and the approval: preflight fails its head-of-main check. Delete the tag
 # v<version> here, then dispatch the monorepo mirror workflow again.
+#
+# A manual run on main (workflow_dispatch) is a signing dry run: it builds, signs and notarizes the
+# macOS binaries at the version in Cargo.toml, then stops. attest, publish and homebrew run only on
+# a tag push, so a dry run creates no tag, no Release and no formula, and a failed signing attempt
+# costs no version number.
 on:
   push:
     tags: ['v*']
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -45,9 +51,15 @@ jobs:
           set -euo pipefail
           head=$(git ls-remote "https://github.com/$GITHUB_REPOSITORY.git" refs/heads/main | cut -f1)
           [ "$head" = "$GITHUB_SHA" ] || { echo "::error::$GITHUB_SHA is not the head of main ($head)"; exit 1; }
+          have=$(awk '/^\[package\]/{p=1;next} /^\[/{p=0} p&&/^version[ ]*=/{gsub(/[^0-9.]/,"",$0); print; exit}' cli/Cargo.toml)
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
+            [ "$GITHUB_REF" = refs/heads/main ] || { echo "::error::a dry run runs on main only, not $GITHUB_REF"; exit 1; }
+            echo "::notice::signing dry run of $have: nothing is tagged or published"
+            echo "version=$have" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           version=${TAG#v}
           [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::tag $TAG is not vX.Y.Z"; exit 1; }
-          have=$(awk '/^\[package\]/{p=1;next} /^\[/{p=0} p&&/^version[ ]*=/{gsub(/[^0-9.]/,"",$0); print; exit}' cli/Cargo.toml)
           [ "$have" = "$version" ] || { echo "::error::tag $TAG differs from cli/Cargo.toml ($have)"; exit 1; }
           echo "version=$version" >> "$GITHUB_OUTPUT"
 
@@ -183,24 +195,28 @@ jobs:
           security create-keychain -p "$kcpw" "$kc"
           security set-keychain-settings -lut 3600 "$kc"
           security unlock-keychain -p "$kcpw" "$kc"
-          security import "$RUNNER_TEMP/cert.p12" -k "$kc" -P "$P12_PASSWORD" -T /usr/bin/codesign
-          echo "import ok"
-          # The first v0.1.0 run failed here with "The specified item could not be found in the
-          # keychain", which macos-15 probes with an OpenSSL 3 .p12 did not reproduce. On a miss, list
-          # what was imported (class and label only, never key data) and retry without -s.
-          if ! security set-key-partition-list -S apple-tool:,apple: -s -k "$kcpw" "$kc" > /dev/null; then
-            echo "::warning::set-key-partition-list -s matched no key; the keychain holds:"
-            security dump-keychain "$kc" | grep -E '^class:|"labl"' || true
-            security set-key-partition-list -S apple-tool:,apple: -k "$kcpw" "$kc" > /dev/null
-          fi
-          ident=$(security find-identity -v -p codesigning "$kc" | awk -F'"' '/Developer ID Application/ {print $2; exit}')
+          # v0.1.0 and v0.1.1 both died after the import with "The specified item could not be found
+          # in the keychain" and no label, so every keychain command names itself when it fails.
+          # The label, never the arguments, goes to the log: one of them is the certificate password.
+          step() { local label=$1; shift; echo "> $label"; "$@" || { rc=$?; echo "::error::$label failed with exit $rc"; exit 1; }; }
+          step "import the certificate" security import "$RUNNER_TEMP/cert.p12" -k "$kc" -P "$P12_PASSWORD" -T /usr/bin/codesign
+          # codesign and find-identity build the certificate chain from the keychain search list,
+          # which on a fresh runner does not include a keychain made here.
+          mapfile -t search < <(security list-keychains -d user | sed -E 's/^[[:space:]]*"(.*)"$/\1/')
+          step "add the keychain to the search list" security list-keychains -d user -s "$kc" "${search[@]}"
+          echo "the keychain holds (class and label only):"
+          security dump-keychain "$kc" | grep -E '^class:|"labl"' || true
+          step "allow codesign to use the key" security set-key-partition-list -S apple-tool:,apple: -s -k "$kcpw" "$kc" > /dev/null
+          step "list signing identities" security find-identity -p codesigning "$kc" > "$RUNNER_TEMP/identities"
+          cat "$RUNNER_TEMP/identities"
+          ident=$(awk -F'"' '/Developer ID Application/ {print $2; exit}' "$RUNNER_TEMP/identities")
           [[ $ident == *"($TEAM_ID)"* ]] || { echo "::error::no Developer ID Application identity for team $TEAM_ID"; exit 1; }
           mkdir -p out
           for dir in unsigned/*/; do
             t=$(basename "$dir")
             # download-artifact does not keep the executable bit.
             chmod 755 "$dir/ec"
-            codesign --force --options runtime --timestamp --keychain "$kc" --sign "$ident" "$dir/ec"
+            step "codesign $t" codesign --force --options runtime --timestamp --keychain "$kc" --sign "$ident" "$dir/ec"
             codesign --verify --strict --verbose=2 "$dir/ec"
             ditto -c -k --keepParent "$dir/ec" "$RUNNER_TEMP/$t.zip"
             xcrun notarytool submit "$RUNNER_TEMP/$t.zip" --key "$RUNNER_TEMP/api-key.p8" --key-id "$API_KEY_ID" \
@@ -231,6 +247,7 @@ jobs:
   attest:
     name: checksums and provenance
     needs: [build, sign]
+    if: github.event_name == 'push'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -265,6 +282,7 @@ jobs:
   publish:
     name: publish the GitHub Release
     needs: [preflight, attest]
+    if: github.event_name == 'push'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     environment: release
@@ -293,6 +311,7 @@ jobs:
   homebrew:
     name: bump the Homebrew formula
     needs: [preflight, publish]
+    if: github.event_name == 'push'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     environment: release

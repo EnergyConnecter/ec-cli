@@ -2007,6 +2007,58 @@
             "format": "uuid",
             "nullable": true
           },
+          "sourcingOptions": {
+            "type": "array",
+            "nullable": true,
+            "description": "The line's ranked sourcing options, in rank order; option 1 is the line's supplier, terminal and loadingNumber. Returned to the poster and to the assigned carrier. Null when the line has none.",
+            "items": {
+              "type": "object",
+              "required": [
+                "supplier",
+                "terminal",
+                "loadingNumber",
+                "supplierErpId",
+                "terminalErpId"
+              ],
+              "properties": {
+                "supplier": {
+                  "type": "object",
+                  "nullable": true,
+                  "required": [
+                    "id",
+                    "name"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "name": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "terminal": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "loadingNumber": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "supplierErpId": {
+                  "type": "string",
+                  "nullable": true,
+                  "description": "Your own id for the option's supplier, as the line's supplierErpId. Null when you have no active id for it, or more than one."
+                },
+                "terminalErpId": {
+                  "type": "string",
+                  "nullable": true,
+                  "description": "Your own id for the option's terminal, as the line's terminalErpId. IRS terminals only; null when you have no active id for it, or more than one."
+                }
+              }
+            }
+          },
           "quantity": {
             "type": "number",
             "minimum": 0,
@@ -2617,7 +2669,7 @@
                 },
                 "supplierErpIds": {
                   "type": "array",
-                  "maxItems": 6,
+                  "maxItems": 20,
                   "nullable": true,
                   "items": {
                     "type": "string",
@@ -2630,6 +2682,54 @@
                   "maxLength": 120,
                   "nullable": true,
                   "description": "Your own terminal id (an IRS terminal control number, or one of your own terminals), in place of terminal: sets terminal, and lat/lng when you sent none. Public API only. Send your NetSuite internal id (preferred) or your code (up to 120 characters; blank is treated as absent), as loaded for your company (or its parent). Internal ids match first, then codes. 404 `ERP_ID_NOT_FOUND` when you hold no such id (the same answer for another company's); 409 `ERP_ID_AMBIGUOUS` when it names more than one target; 400 `ERP_ID_CONFLICT` when the field it stands for, sent too, disagrees with it."
+                },
+                "sourcingOptions": {
+                  "type": "array",
+                  "maxItems": 20,
+                  "nullable": true,
+                  "description": "Ranked places to source the line from (index 0 = first choice). Option 1 sets the line's supplierId, supplierIds (every option's supplier, in rank order, without repeats), terminal, lat/lng and loadingNumber. With a non-empty list: supplierId, supplierIds, supplierName, supplierLoadingNumbers, warehouseId and loadingNumber are always a 400; terminal, lat and lng may be sent only when equal to option 1's, else 400; supplierErpId, supplierErpIds and terminalErpId are a 400 `ERP_ID_CONFLICT`. Each option's loadingNumber picks the supplier account that holds it, as loadingNumber does for supplierErpId. On create, and on update for a supplier the order does not already name, each option's supplier must be one of your accepted connections (else 400). Omit to keep the stored options, except that they are cleared when the same request changes the line's suppliers or terminal through the fields above; null or [] clears them. Each id follows the same rules: Public API only. Send your NetSuite internal id (preferred) or your code (up to 120 characters; blank is treated as absent), as loaded for your company (or its parent). Internal ids match first, then codes. 404 `ERP_ID_NOT_FOUND` when you hold no such id (the same answer for another company's); 409 `ERP_ID_AMBIGUOUS` when it names more than one target; 400 `ERP_ID_CONFLICT` when the field it stands for, sent too, disagrees with it.",
+                  "items": {
+                    "type": "object",
+                    "description": "One of supplierErpId or supplierId is required.",
+                    "properties": {
+                      "supplierErpId": {
+                        "type": "string",
+                        "maxLength": 120,
+                        "description": "Your own supplier id. Send this or supplierId."
+                      },
+                      "supplierId": {
+                        "type": "string",
+                        "format": "uuid",
+                        "description": "The supplier company id. Send this or supplierErpId."
+                      },
+                      "terminalErpId": {
+                        "type": "string",
+                        "maxLength": 120,
+                        "nullable": true,
+                        "description": "Your own terminal id, in place of terminal: sets terminal, and lat/lng when you sent none."
+                      },
+                      "terminal": {
+                        "type": "string",
+                        "maxLength": 200,
+                        "nullable": true
+                      },
+                      "lat": {
+                        "type": "number",
+                        "nullable": true,
+                        "description": "The terminal's latitude. Option 1's becomes the line's lat."
+                      },
+                      "lng": {
+                        "type": "number",
+                        "nullable": true,
+                        "description": "The terminal's longitude. Option 1's becomes the line's lng."
+                      },
+                      "loadingNumber": {
+                        "type": "string",
+                        "maxLength": 50,
+                        "nullable": true
+                      }
+                    }
+                  }
                 },
                 "terminal": {
                   "type": "string",
@@ -2650,7 +2750,7 @@
                 },
                 "supplierIds": {
                   "type": "array",
-                  "maxItems": 6,
+                  "maxItems": 20,
                   "items": {
                     "type": "string",
                     "format": "uuid"
@@ -3023,7 +3123,7 @@
                 },
                 "supplierErpIds": {
                   "type": "array",
-                  "maxItems": 6,
+                  "maxItems": 20,
                   "nullable": true,
                   "items": {
                     "type": "string",
@@ -3036,6 +3136,54 @@
                   "maxLength": 120,
                   "nullable": true,
                   "description": "Your own terminal id (an IRS terminal control number, or one of your own terminals), in place of terminal: sets terminal, and lat/lng when you sent none. Public API only. Send your NetSuite internal id (preferred) or your code (up to 120 characters; blank is treated as absent), as loaded for your company (or its parent). Internal ids match first, then codes. 404 `ERP_ID_NOT_FOUND` when you hold no such id (the same answer for another company's); 409 `ERP_ID_AMBIGUOUS` when it names more than one target; 400 `ERP_ID_CONFLICT` when the field it stands for, sent too, disagrees with it."
+                },
+                "sourcingOptions": {
+                  "type": "array",
+                  "maxItems": 20,
+                  "nullable": true,
+                  "description": "Ranked places to source the line from (index 0 = first choice). Option 1 sets the line's supplierId, supplierIds (every option's supplier, in rank order, without repeats), terminal, lat/lng and loadingNumber. With a non-empty list: supplierId, supplierIds, supplierName, supplierLoadingNumbers, warehouseId and loadingNumber are always a 400; terminal, lat and lng may be sent only when equal to option 1's, else 400; supplierErpId, supplierErpIds and terminalErpId are a 400 `ERP_ID_CONFLICT`. Each option's loadingNumber picks the supplier account that holds it, as loadingNumber does for supplierErpId. On create, and on update for a supplier the order does not already name, each option's supplier must be one of your accepted connections (else 400). Omit to keep the stored options, except that they are cleared when the same request changes the line's suppliers or terminal through the fields above; null or [] clears them. Each id follows the same rules: Public API only. Send your NetSuite internal id (preferred) or your code (up to 120 characters; blank is treated as absent), as loaded for your company (or its parent). Internal ids match first, then codes. 404 `ERP_ID_NOT_FOUND` when you hold no such id (the same answer for another company's); 409 `ERP_ID_AMBIGUOUS` when it names more than one target; 400 `ERP_ID_CONFLICT` when the field it stands for, sent too, disagrees with it.",
+                  "items": {
+                    "type": "object",
+                    "description": "One of supplierErpId or supplierId is required.",
+                    "properties": {
+                      "supplierErpId": {
+                        "type": "string",
+                        "maxLength": 120,
+                        "description": "Your own supplier id. Send this or supplierId."
+                      },
+                      "supplierId": {
+                        "type": "string",
+                        "format": "uuid",
+                        "description": "The supplier company id. Send this or supplierErpId."
+                      },
+                      "terminalErpId": {
+                        "type": "string",
+                        "maxLength": 120,
+                        "nullable": true,
+                        "description": "Your own terminal id, in place of terminal: sets terminal, and lat/lng when you sent none."
+                      },
+                      "terminal": {
+                        "type": "string",
+                        "maxLength": 200,
+                        "nullable": true
+                      },
+                      "lat": {
+                        "type": "number",
+                        "nullable": true,
+                        "description": "The terminal's latitude. Option 1's becomes the line's lat."
+                      },
+                      "lng": {
+                        "type": "number",
+                        "nullable": true,
+                        "description": "The terminal's longitude. Option 1's becomes the line's lng."
+                      },
+                      "loadingNumber": {
+                        "type": "string",
+                        "maxLength": 50,
+                        "nullable": true
+                      }
+                    }
+                  }
                 },
                 "terminal": {
                   "type": "string",
@@ -3056,7 +3204,7 @@
                 },
                 "supplierIds": {
                   "type": "array",
-                  "maxItems": 6,
+                  "maxItems": 20,
                   "items": {
                     "type": "string",
                     "format": "uuid"

@@ -192,7 +192,7 @@ fn serve(mut s: TcpStream, log: &Mutex<Vec<Req>>, handler: &(dyn Fn(usize, &Req)
 
 // ── fixtures ────────────────────────────────────────────────────────
 
-pub const SPEC: &str = include_str!("../../../backend/openapi.public.json");
+pub const SPEC: &str = include_str!("../../../contract/openapi.public.json");
 
 pub fn spec() -> &'static Value {
     static S: std::sync::OnceLock<Value> = std::sync::OnceLock::new();

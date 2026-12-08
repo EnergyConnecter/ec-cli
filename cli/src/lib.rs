@@ -1,5 +1,5 @@
 //! `ec_core`: the Energy Connect public-API client behind the `ec` binary, driven by the
-//! shared tool catalog (`backend/agent-tools/tools.json`). `prepare` and `execute` take a
+//! shared tool catalog (`contract/tools.json`). `prepare` and `execute` take a
 //! tool name and JSON arguments, so `ec mcp` can reuse them with no command-line tree.
 
 pub mod catalog;

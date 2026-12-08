@@ -1,7 +1,7 @@
 # ec: the Energy Connect CLI
 
 A single static binary for the Energy Connect public API (`/v1/public`). It is driven by the shared tool
-catalog `backend/agent-tools/tools.json`, which is compiled in, so the CLI and `ec mcp` cannot drift apart.
+catalog `contract/tools.json`, which is compiled in, so the CLI and `ec mcp` cannot drift apart.
 
 Slice 1 (EC-4303): auth, the read commands and `ec orders create`. Slice B (EC-7825): `ec bids list` and the
 four destructive commands, each previewed first and then confirmed. Slice C (EC-7826): the five carrier

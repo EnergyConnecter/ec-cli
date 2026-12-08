@@ -3104,6 +3104,11 @@
             "items": {
               "type": "object",
               "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "description": "The stored line this one edits, from the order's `lines[].id`. Optional: without it lines pair with stored lines by position. An id matching no line on the order is ignored."
+                },
                 "product": {
                   "type": "string",
                   "maxLength": 100,
@@ -4089,7 +4094,7 @@
             "minimum": 0,
             "maximum": 100,
             "default": 0,
-            "description": "Percent of the mileage charge (distance × ratePerMile) only."
+            "description": "Percent of the mileage charge (distance × ratePerMile) only. A saved connection rate (connectionId) uses its own fuelSurchargeBasis instead."
           },
           "additionalFees": {
             "type": "number",
@@ -4136,6 +4141,15 @@
           },
           "fuelSurcharge": {
             "type": "number"
+          },
+          "fuelSurchargeBasis": {
+            "type": "string",
+            "enum": [
+              "MILEAGE",
+              "PER_GALLON",
+              "ALL_FREIGHT"
+            ],
+            "description": "What the fuel surcharge is a percent of: the saved rate’s basis, MILEAGE for a typed-in percent."
           },
           "additionalFees": {
             "type": "number"
@@ -4396,7 +4410,17 @@
           "fuelSurchargePercent": {
             "type": "number",
             "nullable": true,
-            "description": "Fuel surcharge, a percent of the mileage charge only (miles × the effective rate per mile). The per-gallon charge, flat fee and minimum charge are never surcharged, so a per-gallon-only rate bills no surcharge."
+            "description": "Fuel surcharge, a percent of the charge named by fuelSurchargeBasis: by default the mileage charge only (miles × the effective rate per mile), so a per-gallon-only rate bills no surcharge. A flat fee and a minimum charge are never surcharged."
+          },
+          "fuelSurchargeBasis": {
+            "type": "string",
+            "enum": [
+              "MILEAGE",
+              "PER_GALLON",
+              "ALL_FREIGHT"
+            ],
+            "default": "MILEAGE",
+            "description": "What fuelSurchargePercent is a percent of. MILEAGE (the default): the mileage charge. PER_GALLON: the per-gallon charge (billed gallons × the effective rate per gallon). ALL_FREIGHT: both. A freight table row is priced on its table's basis."
           },
           "distanceUnit": {
             "type": "string",
@@ -10654,10 +10678,19 @@
                   },
                   "fuelSurchargePercent": {
                     "nullable": true,
-                    "description": "Fuel surcharge, a percent of the mileage charge only (miles × the effective rate per mile). The per-gallon charge, flat fee and minimum charge are never surcharged, so a per-gallon-only rate bills no surcharge.",
+                    "description": "Fuel surcharge, a percent of the charge named by fuelSurchargeBasis: by default the mileage charge only (miles × the effective rate per mile), so a per-gallon-only rate bills no surcharge. A flat fee and a minimum charge are never surcharged.",
                     "type": "number",
                     "minimum": 0,
                     "maximum": 100
+                  },
+                  "fuelSurchargeBasis": {
+                    "description": "What fuelSurchargePercent is a percent of. MILEAGE (the default): the mileage charge. PER_GALLON: the per-gallon charge (billed gallons × the effective rate per gallon). ALL_FREIGHT: both. A freight table row is priced on its table's basis.",
+                    "type": "string",
+                    "enum": [
+                      "MILEAGE",
+                      "PER_GALLON",
+                      "ALL_FREIGHT"
+                    ]
                   },
                   "distanceUnit": {
                     "default": "MILES",
@@ -12201,10 +12234,19 @@
                   },
                   "fuelSurchargePercent": {
                     "nullable": true,
-                    "description": "Fuel surcharge, a percent of the mileage charge only (miles × the effective rate per mile). The per-gallon charge, flat fee and minimum charge are never surcharged, so a per-gallon-only rate bills no surcharge.",
+                    "description": "Fuel surcharge, a percent of the charge named by fuelSurchargeBasis: by default the mileage charge only (miles × the effective rate per mile), so a per-gallon-only rate bills no surcharge. A flat fee and a minimum charge are never surcharged.",
                     "type": "number",
                     "minimum": 0,
                     "maximum": 100
+                  },
+                  "fuelSurchargeBasis": {
+                    "description": "What fuelSurchargePercent is a percent of. MILEAGE (the default): the mileage charge. PER_GALLON: the per-gallon charge (billed gallons × the effective rate per gallon). ALL_FREIGHT: both. A freight table row is priced on its table's basis.",
+                    "type": "string",
+                    "enum": [
+                      "MILEAGE",
+                      "PER_GALLON",
+                      "ALL_FREIGHT"
+                    ]
                   },
                   "distanceUnit": {
                     "type": "string",
@@ -17974,7 +18016,7 @@
                   },
                   "fees": {
                     "nullable": true,
-                    "description": "Fee rows. A flat amount (no unit) rounds half-up to cents. `total` is accepted and ignored: the server computes the total from the rows over the order gallons and stores that. A per-mile row with no miles to price it is taken from the client total less the other rows. A percent row (a fuel surcharge) is a percent of the per-mile rows only.",
+                    "description": "Fee rows. A flat amount (no unit) rounds half-up to cents. `total` is accepted and ignored: the server computes the total from the rows over the order gallons and stores that. A per-mile row with no miles to price it is taken from the client total less the other rows. A percent row (a fuel surcharge) is a percent of the per-mile rows by default; its surchargeOn names the per-gallon rows or every rate line instead.",
                     "type": "object",
                     "properties": {
                       "fees": {
@@ -18034,6 +18076,15 @@
                                   }
                                 }
                               }
+                            },
+                            "surchargeOn": {
+                              "description": "On a percent row: what the percent is of. mileage (the default): the per-mile rows; gallon: the per-gallon rows; all: every rate line (per-mile and per-gallon rows). A flat row is never a base.",
+                              "type": "string",
+                              "enum": [
+                                "mileage",
+                                "gallon",
+                                "all"
+                              ]
                             }
                           },
                           "required": [
@@ -18099,6 +18150,15 @@
                                   }
                                 }
                               }
+                            },
+                            "surchargeOn": {
+                              "description": "On a percent row: what the percent is of. mileage (the default): the per-mile rows; gallon: the per-gallon rows; all: every rate line (per-mile and per-gallon rows). A flat row is never a base.",
+                              "type": "string",
+                              "enum": [
+                                "mileage",
+                                "gallon",
+                                "all"
+                              ]
                             }
                           },
                           "required": [

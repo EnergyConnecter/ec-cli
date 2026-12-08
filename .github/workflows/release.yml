@@ -28,7 +28,9 @@ permissions:
   contents: read
 
 concurrency:
-  group: release
+  # A dry run (workflow_dispatch) gets its own group: a pending run in a group cancels the older
+  # pending one, so a shared group would let a dry run cancel or block a waiting tag release.
+  group: release-${{ github.event_name }}
   cancel-in-progress: false
 
 jobs:
@@ -198,7 +200,10 @@ jobs:
           # v0.1.0 and v0.1.1 both died after the import with "The specified item could not be found
           # in the keychain" and no label, so every keychain command names itself when it fails.
           # The label, never the arguments, goes to the log: one of them is the certificate password.
-          step() { local label=$1; shift; echo "> $label"; "$@" || { rc=$?; echo "::error::$label failed with exit $rc"; exit 1; }; }
+          # The label and the error go to fd 3 (the job log), so redirecting a step's output
+          # (> /dev/null, > file) redirects only the command's, never its name or its failure.
+          exec 3>&1
+          step() { local label=$1; shift; echo "> $label" >&3; "$@" || { rc=$?; echo "::error::$label failed with exit $rc" >&3; exit 1; }; }
           step "import the certificate" security import "$RUNNER_TEMP/cert.p12" -k "$kc" -P "$P12_PASSWORD" -T /usr/bin/codesign
           # codesign and find-identity build the certificate chain from the keychain search list,
           # which on a fresh runner does not include a keychain made here.
@@ -209,7 +214,7 @@ jobs:
           echo "the keychain holds (class and label only):"
           security dump-keychain "$kc" | grep -E '^class:|"labl"' || true
           step "allow codesign to use the key" security set-key-partition-list -S apple-tool:,apple: -s -k "$kcpw" "$kc" > /dev/null
-          step "list signing identities" security find-identity -p codesigning "$kc" > "$RUNNER_TEMP/identities"
+          step "list signing identities" security find-identity -v -p codesigning "$kc" > "$RUNNER_TEMP/identities"
           cat "$RUNNER_TEMP/identities"
           ident=$(awk -F'"' '/Developer ID Application/ {print $2; exit}' "$RUNNER_TEMP/identities")
           [[ $ident == *"($TEAM_ID)"* ]] || { echo "::error::no Developer ID Application identity for team $TEAM_ID"; exit 1; }

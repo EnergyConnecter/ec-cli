@@ -21,7 +21,7 @@ or with Homebrew:
 brew install energyconnecter/tap/ec-cli
 ```
 
-The script installs `ec` into `~/.local/bin` (set `EC_INSTALL_DIR` to change it, `EC_VERSION=0.1.0` to pin a
+The script installs `ec` into `~/.local/bin` (set `EC_INSTALL_DIR` to change it, `EC_VERSION=0.1.1` to pin a
 release). It checks the archive against the release's `SHA256SUMS` and never asks for elevated privileges.
 Windows: download `ec-x86_64-pc-windows-msvc.zip` from the [latest release](../../releases/latest). The Windows
 build is not code-signed yet.
@@ -36,7 +36,7 @@ gh attestation verify ec-aarch64-apple-darwin.tar.gz --repo EnergyConnecter/ec-c
 ```
 
 The macOS binaries are signed with a Developer ID certificate and notarized by Apple, except in releases whose
-notes say they are ad-hoc signed (0.1.0 is). An ad-hoc signed `ec` installed with Homebrew or the install script
+notes say they are ad-hoc signed. An ad-hoc signed `ec` installed with Homebrew or the install script
 runs as is, because neither marks the download as quarantined. If you download a macOS archive with a browser
 instead, macOS blocks it the first time; run `xattr -d com.apple.quarantine ec` once after unpacking.
 

@@ -184,7 +184,15 @@ jobs:
           security set-keychain-settings -lut 3600 "$kc"
           security unlock-keychain -p "$kcpw" "$kc"
           security import "$RUNNER_TEMP/cert.p12" -k "$kc" -P "$P12_PASSWORD" -T /usr/bin/codesign
-          security set-key-partition-list -S apple-tool:,apple: -s -k "$kcpw" "$kc" > /dev/null
+          echo "import ok"
+          # The first v0.1.0 run failed here with "The specified item could not be found in the
+          # keychain", which macos-15 probes with an OpenSSL 3 .p12 did not reproduce. On a miss, list
+          # what was imported (class and label only, never key data) and retry without -s.
+          if ! security set-key-partition-list -S apple-tool:,apple: -s -k "$kcpw" "$kc" > /dev/null; then
+            echo "::warning::set-key-partition-list -s matched no key; the keychain holds:"
+            security dump-keychain "$kc" | grep -E '^class:|"labl"' || true
+            security set-key-partition-list -S apple-tool:,apple: -k "$kcpw" "$kc" > /dev/null
+          fi
           ident=$(security find-identity -v -p codesigning "$kc" | awk -F'"' '/Developer ID Application/ {print $2; exit}')
           [[ $ident == *"($TEAM_ID)"* ]] || { echo "::error::no Developer ID Application identity for team $TEAM_ID"; exit 1; }
           mkdir -p out

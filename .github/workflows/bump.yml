@@ -1,0 +1,90 @@
+name: bump
+
+# Cuts a release: raises the version in cli/Cargo.toml and cli/Cargo.lock, commits "ec vX.Y.Z" on main,
+# tags it and pushes both in one atomic push. The tag push starts release.yml, whose preflight
+# requires the tag to be the head of main and equal to cli/Cargo.toml, which this commit satisfies.
+#
+# The job names environment `release`, so a bump waits for a reviewer. RELEASE_DEPLOY_KEY (a write
+# deploy key for this repo; the push is by SSH because a push made with GITHUB_TOKEN starts no
+# workflow) is read in the one step that pushes. No cargo or rustup runs here: the version is
+# edited with awk and sed. The version arithmetic is dist/next-version.sh.
+on:
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: Which part of the version to raise
+        type: choice
+        options: [patch, minor, major]
+        default: patch
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bump
+  cancel-in-progress: false
+
+jobs:
+  bump:
+    name: bump the version, tag and push
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: release
+    steps:
+      - name: Checkout main with its tags
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: main
+          fetch-depth: 0
+          fetch-tags: true
+          persist-credentials: false
+      - name: Compute the next version
+        id: next
+        env:
+          BUMP: ${{ inputs.bump }}
+        run: |
+          set -euo pipefail
+          tag=$(git tag -l 'v*' --sort=-v:refname | sed -n 1p)
+          have=$(awk '/^\[package\]/{p=1;next} /^\[/{p=0} p&&/^version[ ]*=/{gsub(/[^0-9.]/,"",$0); print; exit}' cli/Cargo.toml)
+          echo "newest tag: ${tag:-none}; cli/Cargo.toml: $have"
+          next=$(dist/next-version.sh "$have" "$BUMP" ${tag:+"${tag#v}"})
+          if git rev-parse -q --verify "refs/tags/v$next" > /dev/null; then echo "::error::tag v$next already exists"; exit 1; fi
+          echo "next version: $next"
+          echo "version=$next" >> "$GITHUB_OUTPUT"
+      - name: Write the version into Cargo.toml, Cargo.lock and the README
+        env:
+          VERSION: ${{ steps.next.outputs.version }}
+        run: |
+          set -euo pipefail
+          awk -v v="$VERSION" '/^\[package\]/{p=1} /^\[/&&!/^\[package\]/{p=0} p&&/^version[ ]*=/&&!d{print "version = \"" v "\""; d=1; next} {print}' cli/Cargo.toml > "$RUNNER_TEMP/Cargo.toml"
+          cp "$RUNNER_TEMP/Cargo.toml" cli/Cargo.toml
+          awk -v v="$VERSION" '/^name = "ec"$/{print; getline; if ($0 ~ /^version = /) {print "version = \"" v "\""; next}} {print}' cli/Cargo.lock > "$RUNNER_TEMP/Cargo.lock"
+          cp "$RUNNER_TEMP/Cargo.lock" cli/Cargo.lock
+          sed -i -E "s/EC_VERSION=[0-9]+\.[0-9]+\.[0-9]+/EC_VERSION=$VERSION/" README.md
+          git --no-pager diff --stat
+          [ "$(git diff --numstat -- cli/Cargo.toml cli/Cargo.lock | wc -l)" -eq 2 ] || { echo "::error::Cargo.toml and Cargo.lock must both change"; exit 1; }
+      - name: Commit and tag
+        env:
+          VERSION: ${{ steps.next.outputs.version }}
+        run: |
+          set -euo pipefail
+          git config user.name "ec-cli release"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -q -a -m "ec v$VERSION"
+          git tag -a "v$VERSION" -m "ec v$VERSION"
+      - name: Push main and the tag
+        env:
+          RELEASE_DEPLOY_KEY: ${{ secrets.RELEASE_DEPLOY_KEY }}
+          VERSION: ${{ steps.next.outputs.version }}
+        run: |
+          set -euo pipefail
+          umask 077
+          [ -n "$RELEASE_DEPLOY_KEY" ] || { echo "::error::missing secret RELEASE_DEPLOY_KEY"; exit 1; }
+          printf '%s\n' "$RELEASE_DEPLOY_KEY" > "$RUNNER_TEMP/release_key"
+          trap 'rm -f "$RUNNER_TEMP/release_key"' EXIT
+          printf '%s\n' 'github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl' > "$RUNNER_TEMP/known_hosts"
+          GIT=/usr/bin/git
+          export GIT_SSH_COMMAND="/usr/bin/ssh -i $RUNNER_TEMP/release_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$RUNNER_TEMP/known_hosts"
+          $GIT remote set-url origin "git@github.com:$GITHUB_REPOSITORY.git"
+          $GIT push --atomic origin HEAD:refs/heads/main "refs/tags/v$VERSION"

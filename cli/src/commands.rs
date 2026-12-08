@@ -124,7 +124,7 @@ mod tests {
     // ── table columns are pinned to the spec's response property names ──
 
     fn spec() -> Value {
-        serde_json::from_str(include_str!("../../backend/openapi.public.json")).unwrap()
+        serde_json::from_str(include_str!("../../contract/openapi.public.json")).unwrap()
     }
 
     fn deref(spec: &Value, mut s: Value) -> Value {
@@ -160,7 +160,7 @@ mod tests {
             let tool = catalog::tool(c.tool).unwrap();
             let record = record_schema(&spec, tool);
             for col in c.columns {
-                // EC-7841: output::with_pricing fills `pricing` from `productPricing`, so the spec carries that.
+                // output::with_pricing fills `pricing` from `productPricing`, so the spec carries that.
                 let col = if *col == "pricing" { "productPricing" } else { *col };
                 let mut s = record.clone();
                 for part in col.split('.') {

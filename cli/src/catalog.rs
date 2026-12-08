@@ -1,13 +1,12 @@
 //! The agent tool catalog, compiled in from the one shared file. There is no copy
-//! under `cli/`: `backend/agent-tools/tools.json` is the single source for the
+//! under `cli/`: `contract/tools.json` is the single source for the
 //! CLI and for `ec mcp`.
 
 use serde_json::Value;
 use std::sync::OnceLock;
 
-// Reaches outside the crate. Fine in this monorepo; a mirror of cli/ alone must
-// vendor the file (EC-7827).
-const RAW: &str = include_str!("../../backend/agent-tools/tools.json");
+// The file lives in contract/, outside the crate directory.
+const RAW: &str = include_str!("../../contract/tools.json");
 
 /// The parsed catalog, parsed once on first use.
 pub fn catalog() -> &'static Value {

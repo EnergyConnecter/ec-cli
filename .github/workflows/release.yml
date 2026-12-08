@@ -1,19 +1,19 @@
 name: release
 
-# Builds, signs, attests and publishes `ec` when the mirror pushes a tag v<version>.
-# The monorepo workflow cli-mirror.yml creates that tag; nothing here runs without it.
+# Builds, signs, attests and publishes `ec` when a tag v<version> is pushed. The bump workflow
+# (bump.yml) creates that tag together with the version commit; nothing here runs without it.
 #
-# One reviewer environment, three approvals per release. Environment `release` (required reviewer
-# Jared, deployment rule: tags v* only) holds every Apple secret, the variable APPLE_TEAM_ID and
+# One reviewer environment, three approvals per release. Environment `release` (required reviewer,
+# deployment rules: tags v* and main) holds every Apple secret, the variable APPLE_TEAM_ID and
 # TAP_DEPLOY_KEY. Only `sign`, `publish` and `homebrew` name it, so a release waits for three
 # approvals: one before anything is signed, one before the Release is created, one before the
-# formula is pushed. No other job names an environment, and `publish` reads no secret. A `needs:`
+# formula is pushed. No other job in this file names an environment, and `publish` reads no secret. A `needs:`
 # chain is not a gate: whoever can push a v* tag controls this file at that tag and could delete a
 # `needs:` line. The environment's reviewer is the gate: a job that does not name it cannot read
 # its secrets, and `publish` names it so that no Release, signed or not, goes up without approval.
 # Secrets are read in the one step that uses them, never in a job-level env. Recovery if main of this
 # repo moves between the tag and the approval: preflight fails its head-of-main check. Delete the tag
-# v<version> here, then dispatch the monorepo mirror workflow again.
+# v<version> here, then run the bump workflow again.
 #
 # A manual run on main (workflow_dispatch) is a signing dry run: it builds, signs and notarizes the
 # macOS binaries at the version in Cargo.toml, then stops. attest, publish and homebrew run only on
@@ -148,7 +148,7 @@ jobs:
     steps:
       # MACOS_SIGNING (a `release` environment variable): unset means Developer ID signing and
       # notarization, failing closed on a missing secret; `adhoc` means an ad-hoc signature only, for
-      # releases before the team has a Developer ID certificate (EC-8221). Any other value fails.
+      # releases before the team has a Developer ID certificate. Any other value fails.
       - name: Every signing secret is set
         env:
           MACOS_SIGNING: ${{ vars.MACOS_SIGNING }}
@@ -202,8 +202,10 @@ jobs:
           step "import the certificate" security import "$RUNNER_TEMP/cert.p12" -k "$kc" -P "$P12_PASSWORD" -T /usr/bin/codesign
           # codesign and find-identity build the certificate chain from the keychain search list,
           # which on a fresh runner does not include a keychain made here.
-          mapfile -t search < <(security list-keychains -d user | sed -E 's/^[[:space:]]*"(.*)"$/\1/')
-          step "add the keychain to the search list" security list-keychains -d user -s "$kc" "${search[@]}"
+          # macOS ships bash 3.2, which has no bash 4 builtins.
+          search=()
+          while IFS= read -r k; do search+=("$k"); done < <(security list-keychains -d user | sed -E 's/^[[:space:]]*"(.*)"$/\1/')
+          step "add the keychain to the search list" security list-keychains -d user -s "$kc" ${search[@]+"${search[@]}"}
           echo "the keychain holds (class and label only):"
           security dump-keychain "$kc" | grep -E '^class:|"labl"' || true
           step "allow codesign to use the key" security set-key-partition-list -S apple-tool:,apple: -s -k "$kcpw" "$kc" > /dev/null

@@ -123,7 +123,7 @@ fn run_with(home: &PathBuf, args: &[&str], envs: &[(&str, &str)], input: Input) 
     match input {
         Input::Null => {}
         Input::Text(s) => {
-            // EC-8115 — a test may assert the CLI exits before reading stdin, and then the
+            // A test may assert the CLI exits before reading stdin, and then the
             // write races that exit. Only a broken pipe is allowed; the test's own asserts decide.
             if let Err(e) = child.stdin.take().unwrap().write_all(s.as_bytes()) {
                 assert_eq!(e.kind(), std::io::ErrorKind::BrokenPipe, "{e}");
@@ -539,7 +539,7 @@ fn a_real_create_with_an_invalid_body_also_sends_nothing() {
     assert_eq!(m.hits(), 0);
 }
 
-// ── carrier writes (EC-7826) ────────────────────────────────────────
+// ── carrier writes ────────────────────────────────────────
 
 const CARRIER_KEY: &str = "carrier-key-0123456789";
 const HINT: &str = "not even with a new key";

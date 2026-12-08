@@ -192,7 +192,7 @@ fn serve(mut s: TcpStream, log: &Mutex<Vec<Req>>, handler: &(dyn Fn(usize, &Req)
 
 // ── fixtures ────────────────────────────────────────────────────────
 
-pub const SPEC: &str = include_str!("../../../backend/openapi.public.json");
+pub const SPEC: &str = include_str!("../../../contract/openapi.public.json");
 
 pub fn spec() -> &'static Value {
     static S: std::sync::OnceLock<Value> = std::sync::OnceLock::new();
@@ -263,7 +263,7 @@ pub fn me(sandbox: bool) -> Value {
 pub const BID_A: &str = "123e4567-e89b-12d3-a456-4266141740a1";
 pub const BID_B: &str = "123e4567-e89b-12d3-a456-4266141740b2";
 
-/// One bid in the `toPublicBid` shape (`backend/src/modules/orders/bids.public-dto.ts`).
+/// One bid in the `toPublicBid` shape.
 pub fn bid_row(id: &str, carrier: &str, message: &str, rate: f64) -> Value {
     json!({"id": id, "orderId": UUID, "status": "PENDING", "rate": rate, "serviceFee": null, "message": message,
            "counterRate": null, "counterMessage": null, "estimatedLoadTime": null, "productPricing": null,

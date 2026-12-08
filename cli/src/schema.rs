@@ -332,7 +332,7 @@ mod tests {
 
     #[test]
     fn iso_utc_matches_what_zod_accepts() {
-        // Each verdict was taken from zod 4.6.7 `z.iso.datetime().safeParse` (backend/node_modules).
+        // Each verdict was taken from zod 4.6.7 `z.iso.datetime().safeParse`.
         for (s, want) in [
             ("2026-12-01T00:00:00Z", true),
             ("2026-12-01T00:00:00.5Z", true),

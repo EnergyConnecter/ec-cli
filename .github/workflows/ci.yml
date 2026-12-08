@@ -1,8 +1,9 @@
 name: ci
 
-# Build and test `ec` on the three OSes it ships for. This repo is a mirror: changes land in the
-# monorepo and arrive here as a snapshot commit on main, so there is no pull_request trigger.
+# Build and test `ec` on the three OSes it ships for, and run the self-tests of the release scripts
+# and of the workflow rules. Runs on every pull request and on main.
 on:
+  pull_request:
   push:
     branches: [main]
 
@@ -39,3 +40,17 @@ jobs:
         run: cargo clippy --locked --all-targets -- -D warnings
       - name: Tests
         run: cargo test --locked
+
+  selftests:
+    name: release scripts and workflow rules
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Version arithmetic self-test
+        run: bash dist/next-version.selftest.sh
+      - name: Formula and workflow rules self-test
+        run: bash dist/workflows.selftest.sh

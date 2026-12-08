@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Render the Homebrew formula for a release (EC-7933, AC6):
+# Render the Homebrew formula for a release:
 #   render-formula.sh X.Y.Z <SHA256SUMS>   prints Formula/ec-cli.rb on stdout
 # Exits non-zero, printing nothing, if the version is malformed or any of the four archives has no
-# exact line in SHA256SUMS. The template sits next to this script (and is mirrored beside it).
+# exact line in SHA256SUMS. The template sits next to this script.
 set -euo pipefail
 
 die() { printf 'render-formula: %s\n' "$*" >&2; exit 1; }

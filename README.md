@@ -41,7 +41,7 @@ or with Homebrew:
 brew install energyconnecter/tap/ec-cli
 ```
 
-The script installs `ec` into `~/.local/bin` (set `EC_INSTALL_DIR` to change it, `EC_VERSION=0.1.2` to pin a
+The script installs `ec` into `~/.local/bin` (set `EC_INSTALL_DIR` to change it, `EC_VERSION=0.1.3` to pin a
 release). It checks the archive against the release's `SHA256SUMS` and never asks for elevated privileges.
 Windows: download `ec-x86_64-pc-windows-msvc.zip` from the [latest release](../../releases/latest). The Windows
 build is not code-signed yet.

@@ -271,9 +271,11 @@ fn resource_command(r: &'static str) -> Clap {
     cmd
 }
 
-/// The root help footer; `None` when every catalog tool has a command.
+/// The root help footer; `None` when every catalog tool has a command. A NOT_YET
+/// entry the embedded catalog does not carry yet is not named.
 fn after_help(not_yet: &[(&str, &str)]) -> Option<String> {
-    let waiting: Vec<String> = not_yet.iter().map(|(t, k)| format!("{t} ({k})")).collect();
+    let waiting: Vec<String> =
+        not_yet.iter().filter(|(t, _)| catalog::tool(t).is_some()).map(|(t, k)| format!("{t} ({k})")).collect();
     (!waiting.is_empty()).then(|| format!("Catalog tools with no command yet: {}", waiting.join(", ")))
 }
 
@@ -857,10 +859,12 @@ mod tests {
     #[test]
     fn after_help_lists_the_waiting_tools_and_is_absent_when_none_wait() {
         assert_eq!(after_help(&[]), None);
+        // Names come from the embedded catalog; a name it lacks is left out.
         assert_eq!(
-            after_help(&[("a", "t1"), ("b", "t2")]).as_deref(),
-            Some("Catalog tools with no command yet: a (t1), b (t2)")
+            after_help(&[("whoami", "t1"), ("get_order", "t2"), ("not_in_catalog", "t3")]).as_deref(),
+            Some("Catalog tools with no command yet: whoami (t1), get_order (t2)")
         );
+        assert_eq!(after_help(&[("not_in_catalog", "t3")]), None);
     }
 
     #[test]

@@ -25934,6 +25934,1126 @@
         "x-classification": "PUBLIC"
       }
     },
+    "/recurring-orders": {
+      "get": {
+        "tags": [
+          "Orders"
+        ],
+        "summary": "List your recurring order series (recurring_orders:read), newest first. Filter with active=true|false",
+        "parameters": [
+          {
+            "name": "active",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "true",
+                "false"
+              ]
+            },
+            "description": "One of: true, false."
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "default": 1,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "schema": {
+              "default": 20,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Paginated series",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "name",
+                          "defaultSupplierId",
+                          "openToBidding",
+                          "bidDeadlineOffsetMin",
+                          "frequency",
+                          "interval",
+                          "byWeekday",
+                          "byMonthDay",
+                          "byMonthPosition",
+                          "byMonth",
+                          "timeOfDay",
+                          "timezone",
+                          "sendLeadHours",
+                          "sendDays",
+                          "skipNonBusinessDays",
+                          "copyPickupNotes",
+                          "endType",
+                          "endDate",
+                          "endCount",
+                          "occurrencesFired",
+                          "active",
+                          "pausedAt",
+                          "pauseReason",
+                          "contractLineId",
+                          "startDate",
+                          "nextRunAt",
+                          "lastRunAt",
+                          "createdAt",
+                          "updatedAt"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "name": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "defaultSupplierId": {
+                            "type": "string",
+                            "format": "uuid",
+                            "nullable": true
+                          },
+                          "openToBidding": {
+                            "type": "boolean"
+                          },
+                          "bidDeadlineOffsetMin": {
+                            "type": "integer",
+                            "nullable": true
+                          },
+                          "frequency": {
+                            "type": "string",
+                            "enum": [
+                              "DAILY",
+                              "WEEKLY",
+                              "MONTHLY",
+                              "YEARLY"
+                            ]
+                          },
+                          "interval": {
+                            "type": "integer"
+                          },
+                          "byWeekday": {
+                            "type": "array",
+                            "items": {
+                              "type": "integer"
+                            }
+                          },
+                          "byMonthDay": {
+                            "type": "integer",
+                            "nullable": true
+                          },
+                          "byMonthPosition": {
+                            "type": "integer",
+                            "nullable": true
+                          },
+                          "byMonth": {
+                            "type": "integer",
+                            "nullable": true
+                          },
+                          "timeOfDay": {
+                            "type": "string",
+                            "description": "HH:MM in `timezone`."
+                          },
+                          "timezone": {
+                            "type": "string"
+                          },
+                          "sendLeadHours": {
+                            "type": "integer"
+                          },
+                          "sendDays": {
+                            "type": "array",
+                            "items": {
+                              "type": "integer"
+                            }
+                          },
+                          "skipNonBusinessDays": {
+                            "type": "boolean"
+                          },
+                          "copyPickupNotes": {
+                            "type": "boolean"
+                          },
+                          "endType": {
+                            "type": "string",
+                            "enum": [
+                              "never",
+                              "date",
+                              "count"
+                            ]
+                          },
+                          "endDate": {
+                            "type": "string",
+                            "format": "date-time",
+                            "nullable": true
+                          },
+                          "endCount": {
+                            "type": "integer",
+                            "nullable": true
+                          },
+                          "occurrencesFired": {
+                            "type": "integer"
+                          },
+                          "active": {
+                            "type": "boolean"
+                          },
+                          "pausedAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "nullable": true
+                          },
+                          "pauseReason": {
+                            "type": "string",
+                            "enum": [
+                              "CONTRACT_CAP",
+                              "CONTRACT_TERMINATED",
+                              "CONTRACT_ENDED",
+                              "CREDIT_HOLD",
+                              "TEMPLATE_INVALID",
+                              "CONTRACT_CONNECTION_PENDING",
+                              "CARRIER_DOCS_EXPIRED"
+                            ],
+                            "nullable": true,
+                            "description": "Why the series paused itself (a contract, credit-hold or template block); null when it was paused by hand or is not paused."
+                          },
+                          "contractLineId": {
+                            "type": "string",
+                            "format": "uuid",
+                            "nullable": true
+                          },
+                          "startDate": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "nextRunAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "nullable": true
+                          },
+                          "lastRunAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "nullable": true
+                          },
+                          "createdAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "updatedAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          }
+                        }
+                      }
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/PaginatedResponse/properties/meta"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x-public": true,
+        "security": [
+          {
+            "apiKeyAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-classification": "PUBLIC",
+        "operationId": "get-orders-recurring"
+      }
+    },
+    "/recurring-orders/occurrences": {
+      "get": {
+        "tags": [
+          "Orders"
+        ],
+        "summary": "Projected occurrences of your active series (recurring_orders:read)",
+        "operationId": "get-orders-recurring-occurrences",
+        "description": "The orders your active, unpaused series will create between dateFrom and dateTo (ISO instants, at most 62 days apart), soonest delivery first, each with its seriesId, when it fires (occurrenceAt), its deliveryAt and the products on the template. Nothing is created: these are projections. At most 500 series are projected, in no guaranteed order: a company with more than 500 active, unpaused series gets projections for only 500 of them.",
+        "x-classification": "PUBLIC",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "seriesId",
+                          "seriesName",
+                          "occurrenceAt",
+                          "deliveryAt",
+                          "products"
+                        ],
+                        "properties": {
+                          "seriesId": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "seriesName": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "occurrenceAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "description": "When the series fires."
+                          },
+                          "deliveryAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "description": "The delivery time the order will carry."
+                          },
+                          "products": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "apiKeyAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-public": true,
+        "parameters": [
+          {
+            "name": "dateFrom",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+            },
+            "required": true
+          },
+          {
+            "name": "dateTo",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+            },
+            "required": true
+          }
+        ]
+      }
+    },
+    "/recurring-orders/{id}": {
+      "get": {
+        "tags": [
+          "Orders"
+        ],
+        "summary": "One of your recurring order series (recurring_orders:read); another company's id is a 404",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Series detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "id",
+                        "name",
+                        "defaultSupplierId",
+                        "openToBidding",
+                        "bidDeadlineOffsetMin",
+                        "frequency",
+                        "interval",
+                        "byWeekday",
+                        "byMonthDay",
+                        "byMonthPosition",
+                        "byMonth",
+                        "timeOfDay",
+                        "timezone",
+                        "sendLeadHours",
+                        "sendDays",
+                        "skipNonBusinessDays",
+                        "copyPickupNotes",
+                        "endType",
+                        "endDate",
+                        "endCount",
+                        "occurrencesFired",
+                        "active",
+                        "pausedAt",
+                        "pauseReason",
+                        "contractLineId",
+                        "startDate",
+                        "nextRunAt",
+                        "lastRunAt",
+                        "createdAt",
+                        "updatedAt"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "name": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "defaultSupplierId": {
+                          "type": "string",
+                          "format": "uuid",
+                          "nullable": true
+                        },
+                        "openToBidding": {
+                          "type": "boolean"
+                        },
+                        "bidDeadlineOffsetMin": {
+                          "type": "integer",
+                          "nullable": true
+                        },
+                        "frequency": {
+                          "type": "string",
+                          "enum": [
+                            "DAILY",
+                            "WEEKLY",
+                            "MONTHLY",
+                            "YEARLY"
+                          ]
+                        },
+                        "interval": {
+                          "type": "integer"
+                        },
+                        "byWeekday": {
+                          "type": "array",
+                          "items": {
+                            "type": "integer"
+                          }
+                        },
+                        "byMonthDay": {
+                          "type": "integer",
+                          "nullable": true
+                        },
+                        "byMonthPosition": {
+                          "type": "integer",
+                          "nullable": true
+                        },
+                        "byMonth": {
+                          "type": "integer",
+                          "nullable": true
+                        },
+                        "timeOfDay": {
+                          "type": "string",
+                          "description": "HH:MM in `timezone`."
+                        },
+                        "timezone": {
+                          "type": "string"
+                        },
+                        "sendLeadHours": {
+                          "type": "integer"
+                        },
+                        "sendDays": {
+                          "type": "array",
+                          "items": {
+                            "type": "integer"
+                          }
+                        },
+                        "skipNonBusinessDays": {
+                          "type": "boolean"
+                        },
+                        "copyPickupNotes": {
+                          "type": "boolean"
+                        },
+                        "endType": {
+                          "type": "string",
+                          "enum": [
+                            "never",
+                            "date",
+                            "count"
+                          ]
+                        },
+                        "endDate": {
+                          "type": "string",
+                          "format": "date-time",
+                          "nullable": true
+                        },
+                        "endCount": {
+                          "type": "integer",
+                          "nullable": true
+                        },
+                        "occurrencesFired": {
+                          "type": "integer"
+                        },
+                        "active": {
+                          "type": "boolean"
+                        },
+                        "pausedAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "nullable": true
+                        },
+                        "pauseReason": {
+                          "type": "string",
+                          "enum": [
+                            "CONTRACT_CAP",
+                            "CONTRACT_TERMINATED",
+                            "CONTRACT_ENDED",
+                            "CREDIT_HOLD",
+                            "TEMPLATE_INVALID",
+                            "CONTRACT_CONNECTION_PENDING",
+                            "CARRIER_DOCS_EXPIRED"
+                          ],
+                          "nullable": true,
+                          "description": "Why the series paused itself (a contract, credit-hold or template block); null when it was paused by hand or is not paused."
+                        },
+                        "contractLineId": {
+                          "type": "string",
+                          "format": "uuid",
+                          "nullable": true
+                        },
+                        "startDate": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "nextRunAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "nullable": true
+                        },
+                        "lastRunAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "nullable": true
+                        },
+                        "createdAt": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "updatedAt": {
+                          "type": "string",
+                          "format": "date-time"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        },
+        "x-public": true,
+        "security": [
+          {
+            "apiKeyAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-classification": "PUBLIC",
+        "operationId": "get-orders-recurring-id"
+      }
+    },
+    "/recurring-orders/{id}/pause": {
+      "post": {
+        "tags": [
+          "Orders"
+        ],
+        "summary": "Pause a recurring order series (recurring_orders:write)",
+        "operationId": "post-orders-recurring-id-pause",
+        "description": "Stops the series from creating orders until you resume it. Pausing a paused series keeps its original pausedAt and answers 200 with the same series. Returns the series. Another company's series id is a 404. recurring_orders:write is a MANAGER-or-above grant.",
+        "x-classification": "PUBLIC",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "id",
+                        "name",
+                        "defaultSupplierId",
+                        "openToBidding",
+                        "bidDeadlineOffsetMin",
+                        "frequency",
+                        "interval",
+                        "byWeekday",
+                        "byMonthDay",
+                        "byMonthPosition",
+                        "byMonth",
+                        "timeOfDay",
+                        "timezone",
+                        "sendLeadHours",
+                        "sendDays",
+                        "skipNonBusinessDays",
+                        "copyPickupNotes",
+                        "endType",
+                        "endDate",
+                        "endCount",
+                        "occurrencesFired",
+                        "active",
+                        "pausedAt",
+                        "pauseReason",
+                        "contractLineId",
+                        "startDate",
+                        "nextRunAt",
+                        "lastRunAt",
+                        "createdAt",
+                        "updatedAt"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "name": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "defaultSupplierId": {
+                          "type": "string",
+                          "format": "uuid",
+                          "nullable": true
+                        },
+                        "openToBidding": {
+                          "type": "boolean"
+                        },
+                        "bidDeadlineOffsetMin": {
+                          "type": "integer",
+                          "nullable": true
+                        },
+                        "frequency": {
+                          "type": "string",
+                          "enum": [
+                            "DAILY",
+                            "WEEKLY",
+                            "MONTHLY",
+                            "YEARLY"
+                          ]
+                        },
+                        "interval": {
+                          "type": "integer"
+                        },
+                        "byWeekday": {
+                          "type": "array",
+                          "items": {
+                            "type": "integer"
+                          }
+                        },
+                        "byMonthDay": {
+                          "type": "integer",
+                          "nullable": true
+                        },
+                        "byMonthPosition": {
+                          "type": "integer",
+                          "nullable": true
+                        },
+                        "byMonth": {
+                          "type": "integer",
+                          "nullable": true
+                        },
+                        "timeOfDay": {
+                          "type": "string",
+                          "description": "HH:MM in `timezone`."
+                        },
+                        "timezone": {
+                          "type": "string"
+                        },
+                        "sendLeadHours": {
+                          "type": "integer"
+                        },
+                        "sendDays": {
+                          "type": "array",
+                          "items": {
+                            "type": "integer"
+                          }
+                        },
+                        "skipNonBusinessDays": {
+                          "type": "boolean"
+                        },
+                        "copyPickupNotes": {
+                          "type": "boolean"
+                        },
+                        "endType": {
+                          "type": "string",
+                          "enum": [
+                            "never",
+                            "date",
+                            "count"
+                          ]
+                        },
+                        "endDate": {
+                          "type": "string",
+                          "format": "date-time",
+                          "nullable": true
+                        },
+                        "endCount": {
+                          "type": "integer",
+                          "nullable": true
+                        },
+                        "occurrencesFired": {
+                          "type": "integer"
+                        },
+                        "active": {
+                          "type": "boolean"
+                        },
+                        "pausedAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "nullable": true
+                        },
+                        "pauseReason": {
+                          "type": "string",
+                          "enum": [
+                            "CONTRACT_CAP",
+                            "CONTRACT_TERMINATED",
+                            "CONTRACT_ENDED",
+                            "CREDIT_HOLD",
+                            "TEMPLATE_INVALID",
+                            "CONTRACT_CONNECTION_PENDING",
+                            "CARRIER_DOCS_EXPIRED"
+                          ],
+                          "nullable": true,
+                          "description": "Why the series paused itself (a contract, credit-hold or template block); null when it was paused by hand or is not paused."
+                        },
+                        "contractLineId": {
+                          "type": "string",
+                          "format": "uuid",
+                          "nullable": true
+                        },
+                        "startDate": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "nextRunAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "nullable": true
+                        },
+                        "lastRunAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "nullable": true
+                        },
+                        "createdAt": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "updatedAt": {
+                          "type": "string",
+                          "format": "date-time"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "description": "Unique key that makes this write safe to retry. 16-200 characters of [A-Za-z0-9_-] — a UUID works. Retrying with the SAME key and the same body replays the original response (with Idempotency-Replayed: true) without re-running side effects; the record is kept 24h. Reusing a key with a DIFFERENT body returns 409 IDEMPOTENCY_KEY_CONFLICT, so use a fresh key per distinct request. Omitting it returns 400 IDEMPOTENCY_KEY_REQUIRED.",
+            "schema": {
+              "type": "string",
+              "minLength": 16,
+              "maxLength": 200,
+              "pattern": "^[A-Za-z0-9_-]{16,200}$"
+            }
+          }
+        ],
+        "security": [
+          {
+            "apiKeyAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-public": true
+      }
+    },
+    "/recurring-orders/{id}/resume": {
+      "post": {
+        "tags": [
+          "Orders"
+        ],
+        "summary": "Resume a paused recurring order series (recurring_orders:write)",
+        "operationId": "post-orders-recurring-id-resume",
+        "description": "Clears pausedAt and sets nextRunAt to the next occurrence after now; occurrences that fell inside the pause are not created. Resuming a series that is not paused answers 200 and returns it unchanged. A series on a terminated contract returns 400 CONTRACT_TERMINATED. Another company's series id is a 404. recurring_orders:write is a MANAGER-or-above grant.",
+        "x-classification": "PUBLIC",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "id",
+                        "name",
+                        "defaultSupplierId",
+                        "openToBidding",
+                        "bidDeadlineOffsetMin",
+                        "frequency",
+                        "interval",
+                        "byWeekday",
+                        "byMonthDay",
+                        "byMonthPosition",
+                        "byMonth",
+                        "timeOfDay",
+                        "timezone",
+                        "sendLeadHours",
+                        "sendDays",
+                        "skipNonBusinessDays",
+                        "copyPickupNotes",
+                        "endType",
+                        "endDate",
+                        "endCount",
+                        "occurrencesFired",
+                        "active",
+                        "pausedAt",
+                        "pauseReason",
+                        "contractLineId",
+                        "startDate",
+                        "nextRunAt",
+                        "lastRunAt",
+                        "createdAt",
+                        "updatedAt"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "name": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "defaultSupplierId": {
+                          "type": "string",
+                          "format": "uuid",
+                          "nullable": true
+                        },
+                        "openToBidding": {
+                          "type": "boolean"
+                        },
+                        "bidDeadlineOffsetMin": {
+                          "type": "integer",
+                          "nullable": true
+                        },
+                        "frequency": {
+                          "type": "string",
+                          "enum": [
+                            "DAILY",
+                            "WEEKLY",
+                            "MONTHLY",
+                            "YEARLY"
+                          ]
+                        },
+                        "interval": {
+                          "type": "integer"
+                        },
+                        "byWeekday": {
+                          "type": "array",
+                          "items": {
+                            "type": "integer"
+                          }
+                        },
+                        "byMonthDay": {
+                          "type": "integer",
+                          "nullable": true
+                        },
+                        "byMonthPosition": {
+                          "type": "integer",
+                          "nullable": true
+                        },
+                        "byMonth": {
+                          "type": "integer",
+                          "nullable": true
+                        },
+                        "timeOfDay": {
+                          "type": "string",
+                          "description": "HH:MM in `timezone`."
+                        },
+                        "timezone": {
+                          "type": "string"
+                        },
+                        "sendLeadHours": {
+                          "type": "integer"
+                        },
+                        "sendDays": {
+                          "type": "array",
+                          "items": {
+                            "type": "integer"
+                          }
+                        },
+                        "skipNonBusinessDays": {
+                          "type": "boolean"
+                        },
+                        "copyPickupNotes": {
+                          "type": "boolean"
+                        },
+                        "endType": {
+                          "type": "string",
+                          "enum": [
+                            "never",
+                            "date",
+                            "count"
+                          ]
+                        },
+                        "endDate": {
+                          "type": "string",
+                          "format": "date-time",
+                          "nullable": true
+                        },
+                        "endCount": {
+                          "type": "integer",
+                          "nullable": true
+                        },
+                        "occurrencesFired": {
+                          "type": "integer"
+                        },
+                        "active": {
+                          "type": "boolean"
+                        },
+                        "pausedAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "nullable": true
+                        },
+                        "pauseReason": {
+                          "type": "string",
+                          "enum": [
+                            "CONTRACT_CAP",
+                            "CONTRACT_TERMINATED",
+                            "CONTRACT_ENDED",
+                            "CREDIT_HOLD",
+                            "TEMPLATE_INVALID",
+                            "CONTRACT_CONNECTION_PENDING",
+                            "CARRIER_DOCS_EXPIRED"
+                          ],
+                          "nullable": true,
+                          "description": "Why the series paused itself (a contract, credit-hold or template block); null when it was paused by hand or is not paused."
+                        },
+                        "contractLineId": {
+                          "type": "string",
+                          "format": "uuid",
+                          "nullable": true
+                        },
+                        "startDate": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "nextRunAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "nullable": true
+                        },
+                        "lastRunAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "nullable": true
+                        },
+                        "createdAt": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "updatedAt": {
+                          "type": "string",
+                          "format": "date-time"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "description": "Unique key that makes this write safe to retry. 16-200 characters of [A-Za-z0-9_-] — a UUID works. Retrying with the SAME key and the same body replays the original response (with Idempotency-Replayed: true) without re-running side effects; the record is kept 24h. Reusing a key with a DIFFERENT body returns 409 IDEMPOTENCY_KEY_CONFLICT, so use a fresh key per distinct request. Omitting it returns 400 IDEMPOTENCY_KEY_REQUIRED.",
+            "schema": {
+              "type": "string",
+              "minLength": 16,
+              "maxLength": 200,
+              "pattern": "^[A-Za-z0-9_-]{16,200}$"
+            }
+          }
+        ],
+        "security": [
+          {
+            "apiKeyAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-public": true
+      }
+    },
     "/supplier-terminals": {
       "get": {
         "tags": [

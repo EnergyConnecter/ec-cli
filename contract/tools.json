@@ -492,6 +492,56 @@
       "scopes": ["invoices:write"],
       "annotations": { "readOnlyHint": false, "destructiveHint": true, "idempotentHint": false },
       "confirmation": "preview_token"
+    },
+    {
+      "name": "list_recurring_orders",
+      "title": "List recurring order series",
+      "description": "Lists your company's recurring order series, newest first, with schedule, next run, and whether each is paused. Use it to find the id pause_recurring_order and resume_recurring_order need. Pass active as the string 'true' or 'false' to filter. Returns one page of series. It only lists your own company's series, and it does not create, edit or delete one.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "active": { "type": "string", "enum": ["true", "false"], "description": "Only active (true) or ended (false) series." },
+          "page": { "type": "integer", "minimum": 1 },
+          "pageSize": { "type": "integer", "minimum": 1, "maximum": 100 }
+        },
+        "additionalProperties": false
+      },
+      "operations": [{ "method": "GET", "path": "/recurring-orders" }],
+      "scopes": ["recurring_orders:read"],
+      "annotations": { "readOnlyHint": true, "destructiveHint": false, "idempotentHint": true },
+      "envelope": "meta"
+    },
+    {
+      "name": "pause_recurring_order",
+      "title": "Pause a recurring order series",
+      "description": "Stops one of your recurring order series from creating orders until you resume it. Pausing a paused series changes nothing and returns the series. A series id that is not your company's returns 404. It does not cancel orders the series already created. Needs a key with the recurring_orders:write scope, which is a manager-or-above grant.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "format": "uuid", "description": "Recurring series id, from list_recurring_orders." }
+        },
+        "required": ["id"],
+        "additionalProperties": false
+      },
+      "operations": [{ "method": "POST", "path": "/recurring-orders/{id}/pause" }],
+      "scopes": ["recurring_orders:write"],
+      "annotations": { "readOnlyHint": false, "destructiveHint": false, "idempotentHint": true }
+    },
+    {
+      "name": "resume_recurring_order",
+      "title": "Resume a recurring order series",
+      "description": "Restarts a paused recurring order series: it creates orders again from its next occurrence after now, and occurrences that fell inside the pause are not made up. Resuming a series that is not paused returns it unchanged. A series id that is not your company's returns 404. A series on a terminated contract returns 400. Needs a key with the recurring_orders:write scope, which is a manager-or-above grant.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "format": "uuid", "description": "Recurring series id, from list_recurring_orders." }
+        },
+        "required": ["id"],
+        "additionalProperties": false
+      },
+      "operations": [{ "method": "POST", "path": "/recurring-orders/{id}/resume" }],
+      "scopes": ["recurring_orders:write"],
+      "annotations": { "readOnlyHint": false, "destructiveHint": false, "idempotentHint": true }
     }
   ]
 }

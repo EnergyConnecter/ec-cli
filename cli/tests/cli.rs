@@ -622,9 +622,20 @@ fn carrier_write_help_shows_title_description_and_notice() {
             assert!(o.out.contains(want), "loads {verb} help lacks: {want}\n{}", o.out);
         }
     }
-    // Every catalog tool has a command now, so the root help has no "no command yet" line.
+    // The root help names a "no command yet" tool only when the embedded catalog carries it.
     let root = run_in(&home("ch"), &["--help"], &[], None);
-    assert!(!root.out.contains("no command yet"), "{}", root.out);
+    let src = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/src/commands.rs")).unwrap();
+    let not_yet = &src[src.find("pub const NOT_YET").unwrap()..];
+    let not_yet = &not_yet[..not_yet.find("];").unwrap()];
+    let in_catalog: Vec<&str> = ec_core::catalog::tools()
+        .iter()
+        .filter_map(|t| t["name"].as_str())
+        .filter(|n| not_yet.contains(&format!("(\"{n}\"")))
+        .collect();
+    assert_eq!(root.out.contains("no command yet"), !in_catalog.is_empty(), "{}", root.out);
+    for n in in_catalog {
+        assert!(root.out.contains(n), "root help lacks {n}\n{}", root.out);
+    }
 }
 
 /// (resource, verb, tool) for every row of the command table, read from its source because the

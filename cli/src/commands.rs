@@ -86,7 +86,13 @@ const BID_COLUMNS: &[&str] = &[
 ];
 
 /// Catalog tools with no command yet, and the ticket that adds them.
-pub const NOT_YET: &[(&str, &str)] = &[];
+/// An entry may name a tool the embedded catalog does not carry yet: the API
+/// repo checks this crate against its own tree before the contract PR lands here.
+pub const NOT_YET: &[(&str, &str)] = &[
+    ("list_recurring_orders", "EC-7897"),
+    ("pause_recurring_order", "EC-7897"),
+    ("resume_recurring_order", "EC-7897"),
+];
 
 pub fn find(resource: &str, verb: &str) -> Option<&'static Command> {
     COMMANDS.iter().find(|c| c.resource == resource && c.verb == verb)
@@ -106,7 +112,12 @@ mod tests {
         let unique: BTreeSet<&str> = seen.iter().copied().collect();
         assert_eq!(unique.len(), seen.len(), "a tool appears twice: {seen:?}");
         let catalog_names: BTreeSet<&str> = catalog::tools().iter().filter_map(|t| t["name"].as_str()).collect();
-        assert_eq!(unique, catalog_names, "COMMANDS + NOT_YET must equal the catalog");
+        let missing: Vec<&&str> = catalog_names.difference(&unique).collect();
+        assert!(missing.is_empty(), "catalog tools in neither COMMANDS nor NOT_YET: {missing:?}");
+        // A command must map to a real tool; only NOT_YET may run ahead of the embedded catalog.
+        for c in COMMANDS {
+            assert!(catalog_names.contains(c.tool), "{} is not in the catalog", c.tool);
+        }
     }
 
     #[test]

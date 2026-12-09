@@ -102,7 +102,7 @@ fn tools_work_with_no_initialize_first() {
     let m = Mock::start(common::api);
     let lines = [request(json!(1), "tools/list", json!({})), call_line(2, "list_orders", json!({}))];
     let (r, _) = drive(ctx(&m), ALL, &lines);
-    assert_eq!(names(&r[0]).len(), 22);
+    assert_eq!(names(&r[0]).len(), catalog::tools().len());
     assert_eq!(r[1]["result"]["isError"], false);
 }
 
@@ -293,7 +293,6 @@ fn the_full_list_is_the_catalog_with_annotations_and_the_result_notice() {
     let (r, _) = drive(ctx(&m), ALL, &[request(json!(1), "tools/list", json!({}))]);
     let tools = r[0]["result"]["tools"].as_array().unwrap();
     assert_eq!(tools.len(), catalog::tools().len());
-    assert_eq!(tools.len(), 22);
     for (got, want) in tools.iter().zip(catalog::tools()) {
         let n = &want["name"];
         assert_eq!(got["name"], *n);
@@ -334,8 +333,9 @@ fn scope_sets_show_the_right_tools() {
     let list = |scopes: &[&str]| names(&drive(ctx(&m), scopes, &[request(json!(1), "tools/list", json!({}))]).0[0]);
     assert_eq!(list(&["orders:write"]), ["list_orders", "get_order", "create_order", "cancel_order"]);
     assert_eq!(list(&["orders:read_write"]), ["list_orders", "get_order"]);
-    assert_eq!(list(&["*"]).len(), 22);
-    assert_eq!(list(&["admin"]).len(), 22);
+    // The count follows the embedded catalog, which the API repo swaps for its own tree in CI.
+    assert_eq!(list(&["*"]).len(), catalog::tools().len());
+    assert_eq!(list(&["admin"]).len(), catalog::tools().len());
     assert!(list(&[]).is_empty());
 }
 

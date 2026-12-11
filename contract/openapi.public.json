@@ -1280,6 +1280,71 @@
               }
             }
           },
+          "stopTimes": {
+            "type": "array",
+            "description": "The demurrage clock, one entry per stop that has a recorded time: when the truck arrived and when loading or unloading started, who set each, and the wait between them. kind PICKUP is stopSequence 0; a DROP is stopSequence 0 on an ordinary order, or the stop's `sequence` on a split load. Times are UTC instants. [] until a time is recorded. Recorded by the hauling carrier in the app and read-only here; every party on the order sees them. Recording only: nothing is billed from it.",
+            "items": {
+              "type": "object",
+              "required": [
+                "kind",
+                "stopSequence",
+                "arrivedAt",
+                "arrivedSource",
+                "workStartedAt",
+                "workStartedSource",
+                "waitSeconds"
+              ],
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "PICKUP",
+                    "DROP"
+                  ]
+                },
+                "stopSequence": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "arrivedAt": {
+                  "type": "string",
+                  "format": "date-time",
+                  "nullable": true
+                },
+                "arrivedSource": {
+                  "type": "string",
+                  "enum": [
+                    "GEOFENCE",
+                    "DRIVER",
+                    "DISPATCHER"
+                  ],
+                  "nullable": true,
+                  "description": "Who set arrivedAt. GEOFENCE is the truck crossing the drop fence; a driver or dispatcher correction replaces it."
+                },
+                "workStartedAt": {
+                  "type": "string",
+                  "format": "date-time",
+                  "nullable": true,
+                  "description": "When loading (pickup) or unloading (drop) started."
+                },
+                "workStartedSource": {
+                  "type": "string",
+                  "enum": [
+                    "GEOFENCE",
+                    "DRIVER",
+                    "DISPATCHER"
+                  ],
+                  "nullable": true
+                },
+                "waitSeconds": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "nullable": true,
+                  "description": "workStartedAt minus arrivedAt in seconds, never negative; null until both times exist."
+                }
+              }
+            }
+          },
           "carrier": {
             "type": "object",
             "nullable": true,
@@ -1484,6 +1549,7 @@
           "supplierCompanyId",
           "deliveryStops",
           "deliveryProgress",
+          "stopTimes",
           "poNumber",
           "destinationName",
           "destinationStreet",
@@ -2303,12 +2369,14 @@
           "deliveryStart": {
             "type": "string",
             "maxLength": 10,
-            "nullable": true
+            "nullable": true,
+            "description": "Time of day, 24-hour HH:MM, e.g. 06:00 or 18:30"
           },
           "deliveryEnd": {
             "type": "string",
             "maxLength": 10,
-            "nullable": true
+            "nullable": true,
+            "description": "Time of day, 24-hour HH:MM, e.g. 06:00 or 18:30"
           },
           "carrierCompanyId": {
             "type": "string",
@@ -2634,12 +2702,14 @@
                 "deliveryStart": {
                   "type": "string",
                   "maxLength": 10,
-                  "nullable": true
+                  "nullable": true,
+                  "description": "Time of day, 24-hour HH:MM, e.g. 06:00 or 18:30"
                 },
                 "deliveryEnd": {
                   "type": "string",
                   "maxLength": 10,
-                  "nullable": true
+                  "nullable": true,
+                  "description": "Time of day, 24-hour HH:MM, e.g. 06:00 or 18:30"
                 }
               }
             }
@@ -2972,12 +3042,14 @@
           "deliveryStart": {
             "type": "string",
             "maxLength": 10,
-            "nullable": true
+            "nullable": true,
+            "description": "Time of day, 24-hour HH:MM, e.g. 06:00 or 18:30"
           },
           "deliveryEnd": {
             "type": "string",
             "maxLength": 10,
-            "nullable": true
+            "nullable": true,
+            "description": "Time of day, 24-hour HH:MM, e.g. 06:00 or 18:30"
           },
           "brokerCompanyId": {
             "type": "string",
@@ -10739,7 +10811,7 @@
                         },
                         "amount": {
                           "nullable": true,
-                          "description": "With basis PER_GALLON: a per-gallon rate. At most 6 decimal places; the public API rounds a 7th half-up.",
+                          "description": "With basis PER_GALLON or PER_MILE: a per-unit rate. At most 6 decimal places; the public API rounds a 7th half-up.",
                           "type": "number",
                           "minimum": 0
                         },
@@ -12292,7 +12364,7 @@
                         },
                         "amount": {
                           "nullable": true,
-                          "description": "With basis PER_GALLON: a per-gallon rate. At most 6 decimal places; the public API rounds a 7th half-up.",
+                          "description": "With basis PER_GALLON or PER_MILE: a per-unit rate. At most 6 decimal places; the public API rounds a 7th half-up.",
                           "type": "number",
                           "minimum": 0
                         },
@@ -23668,6 +23740,133 @@
         ],
         "x-classification": "PUBLIC",
         "operationId": "get-payments"
+      }
+    },
+    "/payments/charge": {
+      "post": {
+        "tags": [
+          "Payments"
+        ],
+        "summary": "Charge an invoice your company OWES (payments:write), with a payment method your company saved. Payer only; OUTSTANDING or OVERDUE invoices only; live keys only. Disabled until Energy Connect staff opt your company in: until then 403 PAYMENTS_API_NOT_ENABLED, and a key cannot be issued with this scope",
+        "description": "Public API: needs a live key holding `payments:write`, and the company must be opted in by Energy Connect staff (otherwise 403 PAYMENTS_API_NOT_ENABLED). Payer only: the key's company must be the invoice's payer. Idempotency-Key is required.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "invoiceId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  },
+                  "paymentMethodId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  }
+                },
+                "required": [
+                  "invoiceId",
+                  "paymentMethodId"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The charge was submitted: the payment and the invoice. The payment status is PROCESSING until Invoice Fuel settles it (ACH), SUCCEEDED when it already has, or FAILED when the charge was declined (a decline is still a 201: read payment.status). The payer is charged the invoice total plus the processing fee: card 3.5% + $0.50, ACH $1.40",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "payment": {
+                          "$ref": "#/components/schemas/Payment"
+                        },
+                        "invoice": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid"
+                            },
+                            "invoiceNumber": {
+                              "type": "string"
+                            },
+                            "status": {
+                              "type": "string"
+                            },
+                            "total": {
+                              "type": "number"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invoice not OUTSTANDING or OVERDUE (or already paid or processing), payment method inactive or not set up for processing, payee not set up with Invoice Fuel, or Idempotency-Key missing (public API)"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "description": "Missing payments:write scope (INSUFFICIENT_SCOPE), company not opted in (PAYMENTS_API_NOT_ENABLED), or a sandbox key (SANDBOX_UNSUPPORTED)"
+          },
+          "404": {
+            "description": "Invoice or payment method not found, or the caller is not the invoice's payer"
+          },
+          "409": {
+            "description": "The invoice total changed while the payment was starting, or the Idempotency-Key is in use with a different body or an earlier attempt with an unknown outcome"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "502": {
+            "description": "PAYMENT_PROCESSOR_UNAVAILABLE (the payment processor is unavailable) or PAYMENT_RECORD_UNAVAILABLE (the charge was submitted but its payment record could not be read: check GET /v1/public/payments before retrying). The Idempotency-Key is held as outcome unknown for 24 hours (a same-key retry gets 409), so retry with a new key"
+          },
+          "503": {
+            "description": "Payments are temporarily frozen"
+          }
+        },
+        "x-public": true,
+        "security": [
+          {
+            "apiKeyAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-classification": "PUBLIC",
+        "operationId": "post-payments-charge",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "description": "Unique key that makes this write safe to retry. 16-200 characters of [A-Za-z0-9_-] — a UUID works. Retrying with the SAME key and the same body replays the original response (with Idempotency-Replayed: true) without re-running side effects; the record is kept 24h. Reusing a key with a DIFFERENT body returns 409 IDEMPOTENCY_KEY_CONFLICT, so use a fresh key per distinct request. Omitting it returns 400 IDEMPOTENCY_KEY_REQUIRED.",
+            "schema": {
+              "type": "string",
+              "minLength": 16,
+              "maxLength": 200,
+              "pattern": "^[A-Za-z0-9_-]{16,200}$"
+            }
+          }
+        ]
       }
     },
     "/payments/{id}": {

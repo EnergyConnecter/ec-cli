@@ -113,7 +113,7 @@
     {
       "name": "create_order",
       "title": "Create an order",
-      "description": "Creates a fuel order for your company: one or more product lines delivered to a saved location or an inline address. With carrierCompanyId it becomes a direct offer to that carrier; with orderType=bid carriers bid on it. Returns the new order. It does not dispatch a driver or create an invoice. Use find_partner first to get carrier or supplier ids.",
+      "description": "Creates a fuel order for your company as a draft: one or more product lines delivered to a saved location or an inline address. The draft is not sent to anyone: a carrierCompanyId or orderType=bid is stored on it, and it becomes an offer to that carrier, or a posting carriers can bid on, once a person publishes it in the portal. With your own carrier company as the carrier it is confirmed at once. Returns the new order. It does not dispatch a driver or create an invoice. Use find_partner first to get carrier or supplier ids.",
       "inputSchema": {
         "type": "object",
         "properties": {

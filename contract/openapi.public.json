@@ -26047,7 +26047,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Unit rows: code, label, labelPlural, category, allowsFraction, sortOrder, isActive. Bare array — the catalog is small and platform-global, so there is nothing to page. `allowsFraction: false` means a fractional quantity on that unit is rejected.",
+            "description": "Unit rows: code, label, labelPlural, category, allowsFraction, sortOrder, isActive. Bare array — the catalog is small and platform-global, so there is nothing to page. `allowsFraction: false` means a fractional quantity on that unit is rejected. The portal route /v1/product-taxonomy/units (read-open, session optional) also returns `toBaseFactor`: base units (L for VOLUME, kg for MASS) in one of the unit, as an exact decimal string such as \"3.785411784\", or null for a unit that never converts (count, dry, energy). The public route /v1/public/product-taxonomy/units omits it.",
             "content": {
               "application/json": {
                 "schema": {

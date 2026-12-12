@@ -245,7 +245,7 @@
           },
           "pods": {
             "type": "array",
-            "description": "Proof-of-delivery files (the tracking page's), once delivered. Short-lived signed URLs. Only on GET /orders/delivered-to-me/{id}, never on the list. Always empty on a split load: a POD is not tied to a stop",
+            "description": "Proof-of-delivery files (the tracking page's), once delivered. Only on GET /orders/delivered-to-me/{id} and GET /v1/public/deliveries/{id}, never on the list. On the public API each url is a bearer link: anyone holding it can read the file, and it stays valid for at least 10 and at most 15 minutes after the response. Always empty on a split load: a POD is not tied to a stop",
             "items": {
               "type": "object",
               "properties": {
@@ -254,7 +254,8 @@
                   "format": "uuid"
                 },
                 "url": {
-                  "type": "string"
+                  "type": "string",
+                  "description": "On the public API, a bearer link valid 10 to 15 minutes after the response; fetch the delivery again for a fresh link."
                 }
               }
             }
@@ -1369,7 +1370,9 @@
             "properties": {
               "id": {
                 "type": "string",
-                "format": "uuid"
+                "format": "uuid",
+                "nullable": true,
+                "description": "role=carrier reads: null at status ASSIGNED and at CANCELLED (including a haul cancelled after acceptance), unless the poster marks the carrier a trusted partner"
               },
               "name": {
                 "type": "string",
@@ -1966,7 +1969,7 @@
           "fileUrl": {
             "type": "string",
             "nullable": true,
-            "description": "Short-lived signed URL — expires; do not persist."
+            "description": "Bearer link: anyone holding it can read the file. It stays valid for at least 10 and at most 15 minutes after the response; use downloadUrl (which re-checks access on every call) for anything longer."
           },
           "downloadUrl": {
             "type": "string",
@@ -19998,7 +20001,47 @@
             }
           },
           "400": {
-            "$ref": "#/components/responses/BadRequest"
+            "description": "Validation failed. With a measuredUnitCode: an unknown code, or one that is not a VOLUME or MASS unit, is VALIDATION_ERROR naming the field; a known unit that cannot convert to the line's unit is MEASURED_UNIT_NOT_CONVERTIBLE. Nothing is written.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "MEASURED_UNIT_NOT_CONVERTIBLE": {
+                    "summary": "A pound figure on a liter line",
+                    "value": {
+                      "success": false,
+                      "error": {
+                        "code": "MEASURED_UNIT_NOT_CONVERTIBLE",
+                        "message": "A quantity measured in lb can't be recorded on a line in liter: the two units don't convert. Send it in liter, or in a unit of the same kind.",
+                        "details": {
+                          "measuredUnitCode": "lb",
+                          "lineUnitCode": "liter"
+                        }
+                      }
+                    }
+                  },
+                  "UNKNOWN_MEASURED_UNIT": {
+                    "summary": "A code that is not in the units catalog",
+                    "value": {
+                      "success": false,
+                      "error": {
+                        "code": "VALIDATION_ERROR",
+                        "message": "Unknown unit: xyz",
+                        "details": {
+                          "field": "measuredUnitCode",
+                          "allowed": [
+                            "VOLUME",
+                            "MASS"
+                          ]
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
           },
           "401": {
             "$ref": "#/components/responses/Unauthorized"
@@ -20105,6 +20148,12 @@
                               "minimum": 0,
                               "maximum": 1000000,
                               "multipleOf": 0.001
+                            },
+                            "measuredUnitCode": {
+                              "nullable": true,
+                              "description": "Units catalog code the quantities in this row were measured in (e.g. `liter` on a gallon line). Omit when they are in the line's own unit. Only VOLUME and MASS units convert, and only to a unit of the same kind: the server converts the quantities to the line's unit and keeps what was measured. An unknown code, or one that is not VOLUME or MASS, is a 400 VALIDATION_ERROR (details.field = measuredUnitCode); a unit that cannot convert to the line's unit (lb on a gallon line) is a 400 MEASURED_UNIT_NOT_CONVERTIBLE. Split-BOL entries for one orderLineIndex must name the same unit. On an assetDeliveries row it needs lineId.",
+                              "type": "string",
+                              "maxLength": 24
                             },
                             "loadingNumber": {
                               "nullable": true,
@@ -20502,7 +20551,47 @@
             }
           },
           "400": {
-            "$ref": "#/components/responses/BadRequest"
+            "description": "Validation failed. With a measuredUnitCode: an unknown code, or one that is not a VOLUME or MASS unit, is VALIDATION_ERROR naming the field; a known unit that cannot convert to the line's unit is MEASURED_UNIT_NOT_CONVERTIBLE. Nothing is written.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "MEASURED_UNIT_NOT_CONVERTIBLE": {
+                    "summary": "A pound figure on a liter line",
+                    "value": {
+                      "success": false,
+                      "error": {
+                        "code": "MEASURED_UNIT_NOT_CONVERTIBLE",
+                        "message": "A quantity measured in lb can't be recorded on a line in liter: the two units don't convert. Send it in liter, or in a unit of the same kind.",
+                        "details": {
+                          "measuredUnitCode": "lb",
+                          "lineUnitCode": "liter"
+                        }
+                      }
+                    }
+                  },
+                  "UNKNOWN_MEASURED_UNIT": {
+                    "summary": "A code that is not in the units catalog",
+                    "value": {
+                      "success": false,
+                      "error": {
+                        "code": "VALIDATION_ERROR",
+                        "message": "Unknown unit: xyz",
+                        "details": {
+                          "field": "measuredUnitCode",
+                          "allowed": [
+                            "VOLUME",
+                            "MASS"
+                          ]
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
           }
         },
         "x-public": true,
@@ -20530,7 +20619,8 @@
                         "type": "number",
                         "minimum": 0,
                         "maximum": 2147483647,
-                        "multipleOf": 0.001
+                        "multipleOf": 0.001,
+                        "description": "Net delivered, in the order's line unit. When any assetDeliveries row carries a measurement (it sent measuredUnitCode, or it echoes a stored measured row), the server stores the sum of the rows, each at 3 dp, in place of this figure; grossDelivered likewise when every row has a gross, otherwise it is resolved from the rows. Every loaded ordered line then needs a row (400 ASSET_ROWS_INCOMPLETE). An edit that converts no row (every measured row sent back unchanged) must send the sum of the rows here, or it is 400 MEASURED_TOTAL_MISMATCH."
                       },
                       "grossDelivered": {
                         "nullable": true,
@@ -20677,6 +20767,12 @@
                             "grossDelivered": {
                               "type": "string",
                               "maxLength": 20
+                            },
+                            "measuredUnitCode": {
+                              "nullable": true,
+                              "description": "Units catalog code the quantities in this row were measured in (e.g. `liter` on a gallon line). Omit when they are in the line's own unit. Only VOLUME and MASS units convert, and only to a unit of the same kind: the server converts the quantities to the line's unit and keeps what was measured. An unknown code, or one that is not VOLUME or MASS, is a 400 VALIDATION_ERROR (details.field = measuredUnitCode); a unit that cannot convert to the line's unit (lb on a gallon line) is a 400 MEASURED_UNIT_NOT_CONVERTIBLE. Split-BOL entries for one orderLineIndex must name the same unit. On an assetDeliveries row it needs lineId.",
+                              "type": "string",
+                              "maxLength": 24
                             }
                           },
                           "required": [
@@ -20837,6 +20933,12 @@
                               "type": "number",
                               "minimum": 0,
                               "multipleOf": 0.001
+                            },
+                            "measuredUnitCode": {
+                              "nullable": true,
+                              "description": "Units catalog code the quantities in this row were measured in (e.g. `liter` on a gallon line). Omit when they are in the line's own unit. Only VOLUME and MASS units convert, and only to a unit of the same kind: the server converts the quantities to the line's unit and keeps what was measured. An unknown code, or one that is not VOLUME or MASS, is a 400 VALIDATION_ERROR (details.field = measuredUnitCode); a unit that cannot convert to the line's unit (lb on a gallon line) is a 400 MEASURED_UNIT_NOT_CONVERTIBLE. Split-BOL entries for one orderLineIndex must name the same unit. On an assetDeliveries row it needs lineId.",
+                              "type": "string",
+                              "maxLength": 24
                             }
                           },
                           "required": [
@@ -20878,6 +20980,12 @@
                               "type": "number",
                               "minimum": 0,
                               "multipleOf": 0.001
+                            },
+                            "measuredUnitCode": {
+                              "nullable": true,
+                              "description": "Units catalog code the quantities in this row were measured in (e.g. `liter` on a gallon line). Omit when they are in the line's own unit. Only VOLUME and MASS units convert, and only to a unit of the same kind: the server converts the quantities to the line's unit and keeps what was measured. An unknown code, or one that is not VOLUME or MASS, is a 400 VALIDATION_ERROR (details.field = measuredUnitCode); a unit that cannot convert to the line's unit (lb on a gallon line) is a 400 MEASURED_UNIT_NOT_CONVERTIBLE. Split-BOL entries for one orderLineIndex must name the same unit. On an assetDeliveries row it needs lineId.",
+                              "type": "string",
+                              "maxLength": 24
                             }
                           },
                           "required": [
@@ -21010,7 +21118,60 @@
             }
           },
           "400": {
-            "$ref": "#/components/responses/BadRequest"
+            "description": "Validation failed. With a measuredUnitCode: an unknown code, or one that is not a VOLUME or MASS unit, is VALIDATION_ERROR naming the field; a known unit that cannot convert to the line's unit is MEASURED_UNIT_NOT_CONVERTIBLE. An edit that converts no row (every measured row is sent back unchanged) and types a gallonsDelivered that is not the sum of the rows at 3 dp is MEASURED_TOTAL_MISMATCH: correct the tank row instead. Nothing is written.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "MEASURED_UNIT_NOT_CONVERTIBLE": {
+                    "summary": "A pound figure on a liter line",
+                    "value": {
+                      "success": false,
+                      "error": {
+                        "code": "MEASURED_UNIT_NOT_CONVERTIBLE",
+                        "message": "A quantity measured in lb can't be recorded on a line in liter: the two units don't convert. Send it in liter, or in a unit of the same kind.",
+                        "details": {
+                          "measuredUnitCode": "lb",
+                          "lineUnitCode": "liter"
+                        }
+                      }
+                    }
+                  },
+                  "UNKNOWN_MEASURED_UNIT": {
+                    "summary": "A code that is not in the units catalog",
+                    "value": {
+                      "success": false,
+                      "error": {
+                        "code": "VALIDATION_ERROR",
+                        "message": "Unknown unit: xyz",
+                        "details": {
+                          "field": "measuredUnitCode",
+                          "allowed": [
+                            "VOLUME",
+                            "MASS"
+                          ]
+                        }
+                      }
+                    }
+                  },
+                  "MEASURED_TOTAL_MISMATCH": {
+                    "summary": "A typed total that is not the sum of the unchanged measured rows",
+                    "value": {
+                      "success": false,
+                      "error": {
+                        "code": "MEASURED_TOTAL_MISMATCH",
+                        "message": "gallonsDelivered (7900) is not the sum of the tank rows (7925.162). These rows keep their stored measurement, so the total follows them: correct the tank row instead.",
+                        "details": {
+                          "rowsTotal": "7925.162"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
           },
           "401": {
             "$ref": "#/components/responses/Unauthorized"
@@ -21046,7 +21207,8 @@
                     "type": "number",
                     "minimum": 0,
                     "maximum": 2147483647,
-                    "multipleOf": 0.001
+                    "multipleOf": 0.001,
+                    "description": "Net delivered, in the order's line unit. When any assetDeliveries row carries a measurement (it sent measuredUnitCode, or it echoes a stored measured row), the server stores the sum of the rows, each at 3 dp, in place of this figure; grossDelivered likewise when every row has a gross, otherwise it is resolved from the rows. Every loaded ordered line then needs a row (400 ASSET_ROWS_INCOMPLETE). An edit that converts no row (every measured row sent back unchanged) must send the sum of the rows here, or it is 400 MEASURED_TOTAL_MISMATCH."
                   },
                   "grossDelivered": {
                     "nullable": true,
@@ -21193,6 +21355,12 @@
                         "grossDelivered": {
                           "type": "string",
                           "maxLength": 20
+                        },
+                        "measuredUnitCode": {
+                          "nullable": true,
+                          "description": "Units catalog code the quantities in this row were measured in (e.g. `liter` on a gallon line). Omit when they are in the line's own unit. Only VOLUME and MASS units convert, and only to a unit of the same kind: the server converts the quantities to the line's unit and keeps what was measured. An unknown code, or one that is not VOLUME or MASS, is a 400 VALIDATION_ERROR (details.field = measuredUnitCode); a unit that cannot convert to the line's unit (lb on a gallon line) is a 400 MEASURED_UNIT_NOT_CONVERTIBLE. Split-BOL entries for one orderLineIndex must name the same unit. On an assetDeliveries row it needs lineId.",
+                          "type": "string",
+                          "maxLength": 24
                         }
                       },
                       "required": [
@@ -21353,6 +21521,12 @@
                           "type": "number",
                           "minimum": 0,
                           "multipleOf": 0.001
+                        },
+                        "measuredUnitCode": {
+                          "nullable": true,
+                          "description": "Units catalog code the quantities in this row were measured in (e.g. `liter` on a gallon line). Omit when they are in the line's own unit. Only VOLUME and MASS units convert, and only to a unit of the same kind: the server converts the quantities to the line's unit and keeps what was measured. An unknown code, or one that is not VOLUME or MASS, is a 400 VALIDATION_ERROR (details.field = measuredUnitCode); a unit that cannot convert to the line's unit (lb on a gallon line) is a 400 MEASURED_UNIT_NOT_CONVERTIBLE. Split-BOL entries for one orderLineIndex must name the same unit. On an assetDeliveries row it needs lineId.",
+                          "type": "string",
+                          "maxLength": 24
                         }
                       },
                       "required": [
@@ -21623,7 +21797,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Documents, newest first. fileUrl is a short-lived signed URL; persist downloadUrl instead.",
+            "description": "Documents, newest first. fileUrl is a bearer link that stays valid for at least 10 and at most 15 minutes after the response; use downloadUrl for anything longer.",
             "content": {
               "application/json": {
                 "schema": {

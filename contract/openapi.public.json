@@ -2069,6 +2069,11 @@
             "nullable": true,
             "description": "Your own id for the line's terminal, the id terminalErpId accepts on create. IRS terminals only: null when terminalCode is null (which includes your own custom terminals), or you have no active id for that terminal, or more than one."
           },
+          "productErpId": {
+            "type": "string",
+            "nullable": true,
+            "description": "Your own item id for the line's product, the id productErpId accepts on create. Null when productCode is null, or you have no active id for that product, or more than one."
+          },
           "supplierId": {
             "type": "string",
             "format": "uuid",
@@ -3985,12 +3990,8 @@
           },
           "unit": {
             "type": "string",
-            "enum": [
-              "gal",
-              "liter",
-              "bbl",
-              "mt"
-            ]
+            "maxLength": 24,
+            "description": "The catalog unit code the price is per (gal, liter, bbl, tonne, kg, ...). A price saved as `mt` reads back as `tonne`."
           },
           "spread": {
             "type": "number"
@@ -4052,14 +4053,9 @@
                 },
                 "unit": {
                   "type": "string",
-                  "enum": [
-                    "gal",
-                    "liter",
-                    "ltr",
-                    "bbl",
-                    "mt"
-                  ],
-                  "default": "gal"
+                  "maxLength": 24,
+                  "default": "gal",
+                  "description": "A catalog volume or weight unit code. `mt` is stored as `tonne`, `ltr` as `liter`. Unknown or wrong-kind: 400."
                 },
                 "brand": {
                   "type": "string",
@@ -4093,13 +4089,7 @@
                 },
                 "unitCode": {
                   "type": "string",
-                  "enum": [
-                    "gal",
-                    "liter",
-                    "ltr",
-                    "bbl",
-                    "mt"
-                  ],
+                  "maxLength": 24,
                   "description": "Alias for `unit`."
                 }
               }
@@ -24332,14 +24322,10 @@
                           "maximum": 999999
                         },
                         "unit": {
+                          "description": "A units_of_measure catalog code, lower-case (gal, liter, bbl, tonne, kg, ...). The old spellings mt and MT are read as tonne and ltr as liter. A code that is not in the catalog, or is not a volume or weight unit, is refused with 400 VALIDATION_ERROR (details.field names the field). Defaults to gal.",
                           "default": "gal",
                           "type": "string",
-                          "enum": [
-                            "gal",
-                            "liter",
-                            "bbl",
-                            "mt"
-                          ]
+                          "maxLength": 24
                         },
                         "brand": {
                           "type": "string",
@@ -27414,13 +27400,10 @@
                     "maxLength": 500
                   },
                   "unitSystem": {
-                    "default": "gal",
+                    "description": "A units_of_measure catalog code, lower-case (gal, liter, bbl, tonne, kg, ...). The old spellings mt and MT are read as tonne and ltr as liter. A code that is not in the catalog, or is not a volume unit, is refused with 400 VALIDATION_ERROR (details.field names the field). Defaults to gal.",
                     "type": "string",
-                    "enum": [
-                      "gal",
-                      "liter",
-                      "bbl"
-                    ]
+                    "maxLength": 24,
+                    "default": "gal"
                   },
                   "metadata": {
                     "nullable": true
@@ -27663,11 +27646,7 @@
                   },
                   "unitSystem": {
                     "type": "string",
-                    "enum": [
-                      "gal",
-                      "liter",
-                      "bbl"
-                    ]
+                    "maxLength": 24
                   },
                   "metadata": {
                     "nullable": true
@@ -28338,13 +28317,10 @@
                     "minimum": 0
                   },
                   "unit": {
+                    "description": "A units_of_measure catalog code, lower-case (gal, liter, bbl, tonne, kg, ...). The old spellings mt and MT are read as tonne and ltr as liter. A code that is not in the catalog, or is not a volume, weight or count unit, is refused with 400 VALIDATION_ERROR (details.field names the field). Defaults to gal.",
                     "default": "gal",
                     "type": "string",
-                    "enum": [
-                      "gal",
-                      "liter",
-                      "bbl"
-                    ]
+                    "maxLength": 24
                   },
                   "effectiveFrom": {
                     "type": "string",
@@ -28885,12 +28861,9 @@
                     "minimum": 0
                   },
                   "unit": {
+                    "description": "A units_of_measure catalog code, lower-case (gal, liter, bbl, tonne, kg, ...). The old spellings mt and MT are read as tonne and ltr as liter. A code that is not in the catalog, or is not a volume, weight or count unit, is refused with 400 VALIDATION_ERROR (details.field names the field).",
                     "type": "string",
-                    "enum": [
-                      "gal",
-                      "liter",
-                      "bbl"
-                    ]
+                    "maxLength": 24
                   },
                   "effectiveFrom": {
                     "type": "string",

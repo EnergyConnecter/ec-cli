@@ -13737,6 +13737,36 @@
             }
           },
           {
+            "name": "issuerFacet",
+            "in": "query",
+            "description": "Only invoices the issuer sent in this role. 'null' matches invoices with no issuer facet",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "SUPPLIER",
+                "BROKER",
+                "CARRIER",
+                "CUSTOMER",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "payerFacet",
+            "in": "query",
+            "description": "Only invoices the payer owes in this role. 'null' matches invoices with no payer facet",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "SUPPLIER",
+                "BROKER",
+                "CARRIER",
+                "CUSTOMER",
+                "null"
+              ]
+            }
+          },
+          {
             "$ref": "#/components/parameters/pageParam"
           },
           {

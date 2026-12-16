@@ -14,8 +14,8 @@ Set up the Energy Connect `ec` command-line client on this machine.
 1. Install it. On macOS or Linux with Homebrew: `brew install energyconnecter/tap/ec-cli`. Otherwise run
    `curl --proto '=https' --tlsv1.2 -fsSL https://raw.githubusercontent.com/EnergyConnecter/ec-cli/main/install.sh | sh`.
    Check it with `ec --version`.
-2. Ask me to create an API key in the Energy Connect portal under Settings > API keys. Use a sandbox
-   (ec_test_) key unless I say I want live data.
+2. Ask me to create an API key in the Energy Connect portal under Settings > Integrations > API Access.
+   Use a sandbox (ec_test_) key unless I say I want live data.
 3. Do not ask for the key, and do not run the login yourself. Tell me to run `ec auth login` in my own
    terminal and paste the key at its hidden prompt. Never put the key in a command line, a file or this chat.
 4. When I say I am done, run `ec auth status` and tell me the company and key type it shows. If it fails,

@@ -2077,7 +2077,7 @@
           "productErpId": {
             "type": "string",
             "nullable": true,
-            "description": "Your own item id for the line's product, the id productErpId accepts on create. The id you sent for the line on create or update, while it is still one of your active ids for the line's product. Otherwise your push-default item for that product, or your only one. Null when productCode is null, or you have no active id for that product, or more than one and none is your default."
+            "description": "Your own item id for the line's product, the id productErpId accepts on create. The id you sent for the line on create or update, while it is still one of your active ids for the line's product. Otherwise your only id for that product. Null when productCode is null, or you have no active id for that product, or more than one and none was sent for this line: an id is never guessed."
           },
           "supplierId": {
             "type": "string",
@@ -2354,6 +2354,9 @@
                 "type": "boolean"
               },
               "msha": {
+                "type": "boolean"
+              },
+              "stickReading": {
                 "type": "boolean"
               },
               "customReqs": {
@@ -3563,6 +3566,11 @@
           "location": {
             "type": "string",
             "nullable": true
+          },
+          "unitCode": {
+            "type": "string",
+            "nullable": true,
+            "description": "Quantity unit for gallons, grossGallons and netGallons. Null when unknown. This does not establish the rate unit."
           },
           "gallons": {
             "type": "number",
@@ -6112,6 +6120,10 @@
     {
       "name": "Minigames",
       "description": "Server-authoritative minigame runs — Flying ATOM run tokens, replay-validated completion, best score"
+    },
+    {
+      "name": "Usage",
+      "description": "First-party portal usage events (views opened, rage clicks, JS errors) for the staff Usage tab"
     }
   ],
   "webhooks": {
@@ -18312,7 +18324,7 @@
                                     "type": "number",
                                     "minimum": 0,
                                     "maximum": 10000000,
-                                    "description": "Lower bound in the line unit, inclusive."
+                                    "description": "Lower bound in GALLONS (a barrel or litre line is converted first), inclusive."
                                   },
                                   "to": {
                                     "nullable": true,

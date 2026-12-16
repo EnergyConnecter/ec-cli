@@ -17229,7 +17229,7 @@
         "tags": [
           "Orders"
         ],
-        "summary": "Fill blank pickup terminal/supplier per line (assigned carrier)",
+        "summary": "Set the pickup terminal/supplier per line (assigned carrier)",
         "parameters": [
           {
             "name": "id",
@@ -17307,6 +17307,9 @@
           },
           "404": {
             "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "description": "CONTRACT_ORDER_LOCKED: the order was placed against a contract and the request would replace a supplier a line already carries; nothing is written"
           },
           "429": {
             "$ref": "#/components/responses/RateLimited"
@@ -25832,7 +25835,7 @@
         },
         "responses": {
           "200": {
-            "description": "{ batchId, imported, skipped, newTerminals, cardedEligible, unresolvedTerminalCodes } — skipped counts invalid AND already-present rows. Unmapped terminal codes are auto-created (newTerminals) only when the key also holds supplier_terminals:write; otherwise their rows are skipped and the codes listed in unresolvedTerminalCodes",
+            "description": "{ batchId, imported, skipped, newTerminals, cardedEligible, unresolvedTerminalCodes } (portal also sends notification) — skipped counts invalid AND already-present rows. Unmapped terminal codes are auto-created (newTerminals) only when the key also holds supplier_terminals:write; otherwise their rows are skipped and the codes listed in unresolvedTerminalCodes",
             "content": {
               "application/json": {
                 "schema": {
@@ -25913,6 +25916,30 @@
                                 "type": "string",
                                 "nullable": true
                               }
+                            }
+                          }
+                        },
+                        "notification": {
+                          "type": "object",
+                          "required": [
+                            "mode",
+                            "recipients"
+                          ],
+                          "properties": {
+                            "mode": {
+                              "type": "string",
+                              "enum": [
+                                "none",
+                                "now",
+                                "scheduled"
+                              ]
+                            },
+                            "sendAt": {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            "recipients": {
+                              "type": "integer"
                             }
                           }
                         }

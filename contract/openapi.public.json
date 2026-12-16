@@ -211,11 +211,22 @@
             "properties": {
               "gallons": {
                 "type": "integer",
-                "nullable": true
+                "nullable": true,
+                "description": "The figure rounded to a whole number. The exact figure and its unit are quantity and unitCode."
               },
               "details": {
                 "type": "string",
                 "nullable": true
+              },
+              "quantity": {
+                "type": "number",
+                "nullable": true,
+                "description": "The spill figure as recorded, to 3 decimals, in unitCode."
+              },
+              "unitCode": {
+                "type": "string",
+                "nullable": true,
+                "description": "The units_of_measure code quantity is in. Null when it is not known."
               }
             }
           },
@@ -1706,7 +1717,18 @@
           },
           "spillageGallons": {
             "type": "integer",
-            "nullable": true
+            "nullable": true,
+            "description": "The figure rounded to a whole number, kept for earlier clients (0 reads as null). The exact figure and its unit are spillQuantity and spillUnitCode."
+          },
+          "spillQuantity": {
+            "type": "number",
+            "nullable": true,
+            "description": "The figure as recorded, to 3 decimals, in spillUnitCode."
+          },
+          "spillUnitCode": {
+            "type": "string",
+            "nullable": true,
+            "description": "The units_of_measure code spillQuantity is in (gal, liter, kg, ...). Null when it is not known, such as a figure recorded before units were kept."
           },
           "pumpOffUsed": {
             "type": "boolean",
@@ -1714,7 +1736,18 @@
           },
           "pumpOffGallons": {
             "type": "integer",
-            "nullable": true
+            "nullable": true,
+            "description": "The figure rounded to a whole number, kept for earlier clients (0 reads as null). The exact figure and its unit are pumpOffQuantity and pumpOffUnitCode."
+          },
+          "pumpOffQuantity": {
+            "type": "number",
+            "nullable": true,
+            "description": "The figure as recorded, to 3 decimals, in pumpOffUnitCode."
+          },
+          "pumpOffUnitCode": {
+            "type": "string",
+            "nullable": true,
+            "description": "The units_of_measure code pumpOffQuantity is in (gal, liter, kg, ...). Null when it is not known, such as a figure recorded before units were kept."
           },
           "pumpOffProduct": {
             "type": "string",
@@ -2481,7 +2514,7 @@
           },
           "loadingNumber": {
             "type": "string",
-            "maxLength": 50,
+            "maxLength": 200,
             "nullable": true
           },
           "poNumber": {
@@ -2809,7 +2842,7 @@
                       },
                       "loadingNumber": {
                         "type": "string",
-                        "maxLength": 50,
+                        "maxLength": 200,
                         "nullable": true
                       }
                     }
@@ -2874,7 +2907,7 @@
                 },
                 "loadingNumber": {
                   "type": "string",
-                  "maxLength": 50,
+                  "maxLength": 200,
                   "nullable": true
                 },
                 "lat": {
@@ -3146,7 +3179,7 @@
           },
           "loadingNumber": {
             "type": "string",
-            "maxLength": 50,
+            "maxLength": 200,
             "nullable": true
           },
           "deliveryConnectionId": {
@@ -3270,7 +3303,7 @@
                       },
                       "loadingNumber": {
                         "type": "string",
-                        "maxLength": 50,
+                        "maxLength": 200,
                         "nullable": true
                       }
                     }
@@ -3335,7 +3368,7 @@
                 },
                 "loadingNumber": {
                   "type": "string",
-                  "maxLength": 50,
+                  "maxLength": 200,
                   "nullable": true
                 },
                 "lat": {
@@ -3658,6 +3691,11 @@
           },
           "amount": {
             "type": "number"
+          },
+          "unitCode": {
+            "type": "string",
+            "nullable": true,
+            "description": "The unit the tax rate is per (gal, liter, lb, ...); null for a percentage tax or a row written before it was recorded."
           }
         }
       },
@@ -3814,6 +3852,12 @@
                   "type": "integer",
                   "minimum": 0,
                   "maximum": 9007199254740991
+                },
+                "unitCode": {
+                  "nullable": true,
+                  "description": "A units_of_measure catalog code, lower-case (gal, liter, bbl, tonne, kg, ...). The old spellings mt and MT are read as tonne and ltr as liter. A code that is not in the catalog, or is not a volume, weight or count unit, is refused with 400 VALIDATION_ERROR (details.field names the field).",
+                  "type": "string",
+                  "maxLength": 24
                 }
               },
               "required": [
@@ -10892,6 +10936,13 @@
                           "type": "number",
                           "minimum": 0,
                           "maximum": 1000
+                        },
+                        "chargeOn": {
+                          "nullable": true,
+                          "type": "string",
+                          "enum": [
+                            "PUMP_OFF"
+                          ]
                         }
                       },
                       "required": [
@@ -11367,7 +11418,7 @@
                           "nullable": true,
                           "type": "string",
                           "minLength": 1,
-                          "maxLength": 120
+                          "maxLength": 200
                         }
                       },
                       "required": [
@@ -12448,6 +12499,13 @@
                           "type": "number",
                           "minimum": 0,
                           "maximum": 1000
+                        },
+                        "chargeOn": {
+                          "nullable": true,
+                          "type": "string",
+                          "enum": [
+                            "PUMP_OFF"
+                          ]
                         }
                       },
                       "required": [
@@ -13067,6 +13125,12 @@
                               "type": "integer",
                               "minimum": 0,
                               "maximum": 9007199254740991
+                            },
+                            "unitCode": {
+                              "nullable": true,
+                              "description": "A units_of_measure catalog code, lower-case (gal, liter, bbl, tonne, kg, ...). The old spellings mt and MT are read as tonne and ltr as liter. A code that is not in the catalog, or is not a volume, weight or count unit, is refused with 400 VALIDATION_ERROR (details.field names the field).",
+                              "type": "string",
+                              "maxLength": 24
                             },
                             "id": {
                               "type": "string",
@@ -17295,7 +17359,7 @@
                         "loadingNumber": {
                           "type": "string",
                           "minLength": 1,
-                          "maxLength": 100
+                          "maxLength": 200
                         },
                         "lat": {
                           "type": "number"
@@ -20184,7 +20248,7 @@
                             "loadingNumber": {
                               "nullable": true,
                               "type": "string",
-                              "maxLength": 120
+                              "maxLength": 200
                             },
                             "pricePerGallon": {
                               "nullable": true,
@@ -20717,9 +20781,17 @@
                       },
                       "spillageGallons": {
                         "nullable": true,
-                        "type": "integer",
+                        "description": "The spill figure, up to 3 decimals, in spillUnitCode. A deliberate change must send the spillUnitCode key (null allowed). A request without that key whose figure equals the stored integer mirror is treated as unchanged. Omit the key to keep the stored figure; null clears it.",
+                        "type": "number",
                         "minimum": 0,
-                        "maximum": 9007199254740991
+                        "maximum": 2147483647,
+                        "multipleOf": 0.001
+                      },
+                      "spillUnitCode": {
+                        "nullable": true,
+                        "description": "A units_of_measure catalog code, lower-case (gal, liter, bbl, tonne, kg, ...). The old spellings mt and MT are read as tonne and ltr as liter. A code that is not in the catalog, or is not a volume or weight unit, is refused with 400 VALIDATION_ERROR (details.field names the field).",
+                        "type": "string",
+                        "maxLength": 24
                       },
                       "pumpOffUsed": {
                         "default": false,
@@ -20727,9 +20799,17 @@
                       },
                       "pumpOffGallons": {
                         "nullable": true,
-                        "type": "integer",
+                        "description": "The pump-off figure, up to 3 decimals, in gallons. A deliberate change must send the pumpOffUnitCode key (gal or null). A request without that key whose figure equals the stored integer mirror is treated as unchanged. Omit the key to keep the stored figure; null clears it.",
+                        "type": "number",
                         "minimum": 0,
-                        "maximum": 9007199254740991
+                        "maximum": 2147483647,
+                        "multipleOf": 0.001
+                      },
+                      "pumpOffUnitCode": {
+                        "nullable": true,
+                        "description": "A units_of_measure catalog code, lower-case (gal, liter, bbl, tonne, kg, ...). The old spellings mt and MT are read as tonne and ltr as liter. A code that is not in the catalog, or is not a volume or weight unit, is refused with 400 VALIDATION_ERROR (details.field names the field).",
+                        "type": "string",
+                        "maxLength": 24
                       },
                       "pumpOffProduct": {
                         "nullable": true,
@@ -20836,7 +20916,7 @@
                           "loadingTicket": {
                             "nullable": true,
                             "type": "string",
-                            "maxLength": 2438
+                            "maxLength": 4038
                           },
                           "gallonsLoaded": {
                             "nullable": true,
@@ -21305,9 +21385,17 @@
                   },
                   "spillageGallons": {
                     "nullable": true,
-                    "type": "integer",
+                    "description": "The spill figure, up to 3 decimals, in spillUnitCode. A deliberate change must send the spillUnitCode key (null allowed). A request without that key whose figure equals the stored integer mirror is treated as unchanged. Omit the key to keep the stored figure; null clears it.",
+                    "type": "number",
                     "minimum": 0,
-                    "maximum": 9007199254740991
+                    "maximum": 2147483647,
+                    "multipleOf": 0.001
+                  },
+                  "spillUnitCode": {
+                    "nullable": true,
+                    "description": "A units_of_measure catalog code, lower-case (gal, liter, bbl, tonne, kg, ...). The old spellings mt and MT are read as tonne and ltr as liter. A code that is not in the catalog, or is not a volume or weight unit, is refused with 400 VALIDATION_ERROR (details.field names the field).",
+                    "type": "string",
+                    "maxLength": 24
                   },
                   "pumpOffUsed": {
                     "default": false,
@@ -21315,9 +21403,17 @@
                   },
                   "pumpOffGallons": {
                     "nullable": true,
-                    "type": "integer",
+                    "description": "The pump-off figure, up to 3 decimals, in gallons. A deliberate change must send the pumpOffUnitCode key (gal or null). A request without that key whose figure equals the stored integer mirror is treated as unchanged. Omit the key to keep the stored figure; null clears it.",
+                    "type": "number",
                     "minimum": 0,
-                    "maximum": 9007199254740991
+                    "maximum": 2147483647,
+                    "multipleOf": 0.001
+                  },
+                  "pumpOffUnitCode": {
+                    "nullable": true,
+                    "description": "A units_of_measure catalog code, lower-case (gal, liter, bbl, tonne, kg, ...). The old spellings mt and MT are read as tonne and ltr as liter. A code that is not in the catalog, or is not a volume or weight unit, is refused with 400 VALIDATION_ERROR (details.field names the field).",
+                    "type": "string",
+                    "maxLength": 24
                   },
                   "pumpOffProduct": {
                     "nullable": true,
@@ -21424,7 +21520,7 @@
                       "loadingTicket": {
                         "nullable": true,
                         "type": "string",
-                        "maxLength": 2438
+                        "maxLength": 4038
                       },
                       "gallonsLoaded": {
                         "nullable": true,
@@ -22293,7 +22389,7 @@
                     "description": "Free-text loading number stamped on every child line",
                     "type": "string",
                     "minLength": 1,
-                    "maxLength": 100
+                    "maxLength": 200
                   },
                   "freightRate": {
                     "nullable": true,

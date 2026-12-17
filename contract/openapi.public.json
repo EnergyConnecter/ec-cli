@@ -25891,7 +25891,7 @@
         },
         "responses": {
           "200": {
-            "description": "{ batchId, imported, skipped, newTerminals, cardedEligible, unresolvedTerminalCodes } (portal also sends notification) — skipped counts invalid AND already-present rows. Unmapped terminal codes are auto-created (newTerminals) only when the key also holds supplier_terminals:write; otherwise their rows are skipped and the codes listed in unresolvedTerminalCodes",
+            "description": "{ batchId, imported, skipped, newTerminals, cardedEligible, unresolvedTerminalCodes } (portal also sends notification) — skipped counts invalid AND already-present rows (portal also sends skippedByReason { duplicate, unresolvedTerminal, missingField, invalidPrice }, which adds up to skipped). Unmapped terminal codes are auto-created (newTerminals) only when the key also holds supplier_terminals:write; otherwise their rows are skipped and the codes listed in unresolvedTerminalCodes",
             "content": {
               "application/json": {
                 "schema": {
@@ -25972,6 +25972,29 @@
                                 "type": "string",
                                 "nullable": true
                               }
+                            }
+                          }
+                        },
+                        "skippedByReason": {
+                          "type": "object",
+                          "required": [
+                            "duplicate",
+                            "unresolvedTerminal",
+                            "missingField",
+                            "invalidPrice"
+                          ],
+                          "properties": {
+                            "duplicate": {
+                              "type": "integer"
+                            },
+                            "unresolvedTerminal": {
+                              "type": "integer"
+                            },
+                            "missingField": {
+                              "type": "integer"
+                            },
+                            "invalidPrice": {
+                              "type": "integer"
                             }
                           }
                         },

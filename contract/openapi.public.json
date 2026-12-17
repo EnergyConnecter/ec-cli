@@ -92,6 +92,11 @@
             "type": "string",
             "nullable": true
           },
+          "salesOrderNumber": {
+            "type": "string",
+            "nullable": true,
+            "description": "The distributor’s sales order number, beside the PO. Null when none."
+          },
           "requestedDate": {
             "type": "string",
             "format": "date-time",
@@ -1103,6 +1108,10 @@
             "type": "string",
             "nullable": true
           },
+          "salesOrderNumber": {
+            "type": "string",
+            "nullable": true
+          },
           "destinationName": {
             "type": "string",
             "nullable": true,
@@ -1567,6 +1576,7 @@
           "deliveryProgress",
           "stopTimes",
           "poNumber",
+          "salesOrderNumber",
           "destinationName",
           "destinationStreet",
           "destinationCity",
@@ -2522,6 +2532,11 @@
             "maxLength": 64,
             "nullable": true
           },
+          "salesOrderNumber": {
+            "type": "string",
+            "maxLength": 64,
+            "nullable": true
+          },
           "destinationName": {
             "type": "string",
             "maxLength": 160,
@@ -3034,6 +3049,11 @@
             "nullable": true
           },
           "poNumber": {
+            "type": "string",
+            "maxLength": 64,
+            "nullable": true
+          },
+          "salesOrderNumber": {
             "type": "string",
             "maxLength": 64,
             "nullable": true

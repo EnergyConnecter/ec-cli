@@ -24839,7 +24839,8 @@
                             "OPIS_PDF",
                             "DALE_XLSX",
                             "VENTURE_TXT",
-                            "EMAIL_AUTO"
+                            "EMAIL_AUTO",
+                            "PRF"
                           ]
                         },
                         "status": {
@@ -25069,7 +25070,8 @@
                               "OPIS_PDF",
                               "DALE_XLSX",
                               "VENTURE_TXT",
-                              "EMAIL_AUTO"
+                              "EMAIL_AUTO",
+                              "PRF"
                             ]
                           },
                           "rawLabel": {
@@ -25155,7 +25157,8 @@
                             "OPIS_PDF",
                             "DALE_XLSX",
                             "VENTURE_TXT",
-                            "EMAIL_AUTO"
+                            "EMAIL_AUTO",
+                            "PRF"
                           ]
                         },
                         "rawLabel": {
@@ -25304,7 +25307,8 @@
                               "OPIS_PDF",
                               "DALE_XLSX",
                               "VENTURE_TXT",
-                              "EMAIL_AUTO"
+                              "EMAIL_AUTO",
+                              "PRF"
                             ]
                           },
                           "sourceCode": {
@@ -25422,7 +25426,8 @@
                             "OPIS_PDF",
                             "DALE_XLSX",
                             "VENTURE_TXT",
-                            "EMAIL_AUTO"
+                            "EMAIL_AUTO",
+                            "PRF"
                           ]
                         },
                         "sourceCode": {
@@ -25591,7 +25596,8 @@
                             "OPIS_PDF",
                             "DALE_XLSX",
                             "VENTURE_TXT",
-                            "EMAIL_AUTO"
+                            "EMAIL_AUTO",
+                            "PRF"
                           ]
                         },
                         "status": {

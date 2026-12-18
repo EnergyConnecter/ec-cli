@@ -1869,6 +1869,18 @@
             "nullable": true,
             "description": "Withheld pre-acceptance on role=carrier reads, like destinationStreet."
           },
+          "poNumber": {
+            "type": "string",
+            "maxLength": 64,
+            "nullable": true,
+            "description": "This drop's own PO number; null when none was set. The order-level PO is not filled in here."
+          },
+          "salesOrderNumber": {
+            "type": "string",
+            "maxLength": 64,
+            "nullable": true,
+            "description": "This drop's own Sales Order #; null when none was set."
+          },
           "status": {
             "type": "string",
             "enum": [
@@ -1937,6 +1949,8 @@
           "destinationZip",
           "destinationLat",
           "destinationLng",
+          "poNumber",
+          "salesOrderNumber",
           "status",
           "deliveredAt",
           "skipReason",
@@ -2771,6 +2785,18 @@
                   "maxLength": 10,
                   "nullable": true,
                   "description": "Time of day, 24-hour HH:MM, e.g. 06:00 or 18:30"
+                },
+                "poNumber": {
+                  "type": "string",
+                  "maxLength": 64,
+                  "nullable": true,
+                  "description": "This drop's own PO number. Omit to leave it unchanged on update."
+                },
+                "salesOrderNumber": {
+                  "type": "string",
+                  "maxLength": 64,
+                  "nullable": true,
+                  "description": "This drop's own Sales Order #. Omit to leave it unchanged on update."
                 }
               }
             }

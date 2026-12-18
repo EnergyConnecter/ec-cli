@@ -16708,12 +16708,13 @@
           {
             "name": "bucket",
             "in": "query",
-            "description": "Public API, role=carrier only (400 otherwise, and 400 if combined with `status`). Filters by lifecycle bucket rather than raw status, because the states an automation acts on are not expressible as a status alone — they combine status with dispatch progress. `dispatch_ready` = accepted and no driver sent yet, i.e. the loads you can dispatch right now. `assigned` = the carrier portal’s Assigned tab: unaccepted offers PLUS accepted-not-yet-dispatched. Offers surfaced through a bucket stay address-masked until accepted.",
+            "description": "Public API, role=carrier only (400 otherwise, and 400 if combined with `status`). Filters by lifecycle bucket rather than raw status, because the states an automation acts on are not expressible as a status alone — they combine status with dispatch progress. `dispatch_ready` = accepted and no driver sent yet, i.e. the loads you can dispatch right now. `assigned` = the carrier portal’s Assigned tab: unaccepted offers PLUS accepted-not-yet-dispatched. `loading` includes dispatched loads (a driver assigned, not yet at the pickup); `dispatched` returns only those. Offers surfaced through a bucket stay address-masked until accepted.",
             "schema": {
               "type": "string",
               "enum": [
                 "dispatch_ready",
                 "assigned",
+                "dispatched",
                 "loading",
                 "loadcomplete",
                 "delivering",
@@ -17720,10 +17721,12 @@
                 "petition",
                 "petition_declined",
                 "offered",
-                "accepted"
+                "accepted",
+                "dispatched",
+                "loading_only"
               ]
             },
-            "description": "Accepted, as on the carrier's other lists, but GET /orders/my-bids does not filter by it. One of: assigned, loading, loadcomplete, delivering, complete, invoiced, uninvoiced, cancelled, petition, petition_declined, offered, accepted."
+            "description": "Accepted, as on the carrier's other lists, but GET /orders/my-bids does not filter by it. One of: assigned, loading, loadcomplete, delivering, complete, invoiced, uninvoiced, cancelled, petition, petition_declined, offered, accepted, dispatched, loading_only."
           }
         ]
       }

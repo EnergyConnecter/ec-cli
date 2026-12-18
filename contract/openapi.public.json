@@ -20222,7 +20222,7 @@
             "$ref": "#/components/responses/NotFound"
           },
           "409": {
-            "description": "Order status / driver-flow state does not allow confirm-pickup"
+            "description": "Order status / driver-flow state does not allow confirm-pickup, or the caller is the carrier on an offer it has not accepted yet: \"Accept the load before sending a driver.\""
           },
           "429": {
             "$ref": "#/components/responses/RateLimited"
@@ -21812,7 +21812,7 @@
             "$ref": "#/components/responses/NotFound"
           },
           "409": {
-            "description": "Order status does not allow dispatch"
+            "description": "Order status does not allow dispatch, or the caller is the carrier on an offer it has not accepted yet: \"Accept the load before sending a driver.\". The poster may dispatch its own driver on a load it offered"
           },
           "429": {
             "$ref": "#/components/responses/RateLimited"

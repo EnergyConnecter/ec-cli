@@ -1511,11 +1511,13 @@
                 },
                 "cardInTime": {
                   "type": "string",
-                  "nullable": true
+                  "nullable": true,
+                  "description": "Time of day, 24-hour HH:MM. A value that does not read as a time is kept as sent, and so is any time written before 2026-10-13."
                 },
                 "cardOutTime": {
                   "type": "string",
-                  "nullable": true
+                  "nullable": true,
+                  "description": "Time of day, 24-hour HH:MM. A value that does not read as a time is kept as sent, and so is any time written before 2026-10-13."
                 },
                 "lines": {
                   "type": "array",
@@ -1633,11 +1635,13 @@
           },
           "cardInTime": {
             "type": "string",
-            "nullable": true
+            "nullable": true,
+            "description": "Time of day, 24-hour HH:MM. A value that does not read as a time is kept as sent, and so is any time written before 2026-10-13."
           },
           "cardOutTime": {
             "type": "string",
-            "nullable": true
+            "nullable": true,
+            "description": "Time of day, 24-hour HH:MM. A value that does not read as a time is kept as sent, and so is any time written before 2026-10-13."
           },
           "pickupNotes": {
             "type": "string",

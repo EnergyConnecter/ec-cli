@@ -5011,6 +5011,20 @@
                       "type": "number"
                     }
                   ]
+                },
+                "quantity": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "number"
+                    }
+                  ]
+                },
+                "unit_code": {
+                  "type": "string",
+                  "maxLength": 32
                 }
               },
               "additionalProperties": {}

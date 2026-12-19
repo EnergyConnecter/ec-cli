@@ -17142,7 +17142,14 @@
                               },
                               "orderType": {
                                 "type": "string",
-                                "nullable": true
+                                "nullable": true,
+                                "enum": [
+                                  "direct",
+                                  "bid",
+                                  "internal_bid",
+                                  null
+                                ],
+                                "description": "internal_bid: an invite-only load; invited carriers bid on it."
                               },
                               "urgency": {
                                 "type": "string",

@@ -16913,7 +16913,7 @@
         },
         "responses": {
           "201": {
-            "description": "Order created. data.warnings lists each line whose unitCode differs from its tanks' unit (LINE_UNIT_DIFFERS_FROM_TANK), whose tanks are in different units (LINE_TANK_UNITS_DIFFER), or whose omitted unitCode took the tanks' unit instead of the product default (LINE_UNIT_DEFAULTED_FROM_TANK), with field and message: the order is saved as sent. [] when there is none.",
+            "description": "Order created. data.warnings lists each line whose unitCode differs from its tanks' unit (LINE_UNIT_DIFFERS_FROM_TANK), whose tanks are in different units (LINE_TANK_UNITS_DIFFER), whose omitted unitCode took the tanks' unit instead of the product default (LINE_UNIT_DEFAULTED_FROM_TANK), or whose omitted unitCode took the unit of the same product in the HQ's catalog because the company has no products of its own (LINE_UNIT_DEFAULTED_FROM_HQ_CATALOG), with field and message: the order is saved as sent. [] when there is none.",
             "content": {
               "application/json": {
                 "schema": {
@@ -16946,7 +16946,8 @@
                                     "enum": [
                                       "LINE_UNIT_DIFFERS_FROM_TANK",
                                       "LINE_TANK_UNITS_DIFFER",
-                                      "LINE_UNIT_DEFAULTED_FROM_TANK"
+                                      "LINE_UNIT_DEFAULTED_FROM_TANK",
+                                      "LINE_UNIT_DEFAULTED_FROM_HQ_CATALOG"
                                     ]
                                   },
                                   "field": {
@@ -17872,7 +17873,7 @@
         },
         "responses": {
           "200": {
-            "description": "Updated order. data.warnings lists each sent line whose unitCode differs from its tanks' unit (LINE_UNIT_DIFFERS_FROM_TANK), whose tanks are in different units (LINE_TANK_UNITS_DIFFER), or whose omitted unitCode took the tanks' unit instead of the product default (LINE_UNIT_DEFAULTED_FROM_TANK), with field and message: the order is saved as sent. [] when there is none.",
+            "description": "Updated order. data.warnings lists each sent line whose unitCode differs from its tanks' unit (LINE_UNIT_DIFFERS_FROM_TANK), whose tanks are in different units (LINE_TANK_UNITS_DIFFER), whose omitted unitCode took the tanks' unit instead of the product default (LINE_UNIT_DEFAULTED_FROM_TANK), or whose omitted unitCode took the unit of the same product in the HQ's catalog because the company has no products of its own (LINE_UNIT_DEFAULTED_FROM_HQ_CATALOG), with field and message: the order is saved as sent. [] when there is none.",
             "content": {
               "application/json": {
                 "schema": {
@@ -17905,7 +17906,8 @@
                                     "enum": [
                                       "LINE_UNIT_DIFFERS_FROM_TANK",
                                       "LINE_TANK_UNITS_DIFFER",
-                                      "LINE_UNIT_DEFAULTED_FROM_TANK"
+                                      "LINE_UNIT_DEFAULTED_FROM_TANK",
+                                      "LINE_UNIT_DEFAULTED_FROM_HQ_CATALOG"
                                     ]
                                   },
                                   "field": {

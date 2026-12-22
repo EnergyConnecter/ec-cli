@@ -11656,7 +11656,7 @@
         "tags": [
           "Orders"
         ],
-        "summary": "The loads a distributor or broker posted that deliver to the calling company (the other party of the order's, or one stop's, ACCEPTED deliver-to connection). Read-only and carrier-free: no carrier, driver, rates, fees or bids; split loads show only the caller's stop. Scope deliveries:read",
+        "summary": "The loads a distributor or broker posted that deliver to the calling company (the other party of the order's, or one stop's, ACCEPTED deliver-to connection). Read-only and carrier-free: no carrier, driver, rates, fees or bids; split loads show only the caller's stop. Newest first; with updatedSince, a sync walk, oldest change first. A walk follows changes to the load itself: a change to only its invoice may not bring it back, so read invoices with their own updatedSince. Scope deliveries:read",
         "parameters": [
           {
             "name": "page",
@@ -11675,6 +11675,33 @@
               "minimum": 1,
               "maximum": 100,
               "default": 50
+            }
+          },
+          {
+            "name": "locationId",
+            "in": "query",
+            "description": "Only loads whose ship-to you linked to this one of your locations. A load on a ship-to you have not linked is left out, and so are split loads.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "updatedSince",
+            "in": "query",
+            "description": "Public API only. Return rows whose updatedAt is at or after this ISO 8601 date-time, ordered by updatedAt then id (ascending). sortBy, sortOrder and page are ignored, and meta becomes { pageSize, hasMore, nextCursor }. Walk by passing meta.nextCursor back as `cursor` until hasMore is false; an unchanged row is never skipped or repeated, and a row changed during the walk comes back again later with its new state. Keep the last nextCursor to resume the next sync run. Rows changed in the last 60 seconds are held back until a later page or run, so a change still being committed is never passed over. A walk reports changes only: a row that is deleted or discarded, or that leaves the filter (cancelled, unassigned, or moved to a status you did not ask for), simply stops appearing, so send status=all on order syncs and reconcile missing rows by id. Viewing or re-sending an invoice also moves its updatedAt, so expect harmless repeats.",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "description": "Public API only. The meta.nextCursor of the previous page of an updatedSince walk. Opaque; requires updatedSince (400 otherwise, and 400 for a malformed cursor).",
+            "schema": {
+              "type": "string",
+              "maxLength": 200
             }
           }
         ],
@@ -11696,7 +11723,29 @@
                       }
                     },
                     "meta": {
-                      "type": "object"
+                      "type": "object",
+                      "properties": {
+                        "total": {
+                          "type": "integer"
+                        },
+                        "page": {
+                          "type": "integer"
+                        },
+                        "pageSize": {
+                          "type": "integer"
+                        },
+                        "totalPages": {
+                          "type": "integer"
+                        },
+                        "hasMore": {
+                          "type": "boolean"
+                        },
+                        "nextCursor": {
+                          "type": "string",
+                          "nullable": true,
+                          "description": "Public API, updatedSince walks only: pass as `cursor` (with the same updatedSince) for the next page. Points at the last row returned (never at a row changed in the last 60 seconds); store it to resume the next sync run from there."
+                        }
+                      }
                     }
                   }
                 }

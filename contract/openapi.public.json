@@ -17026,6 +17026,144 @@
         ]
       }
     },
+    "/orders/assignable-carrier-branches": {
+      "get": {
+        "tags": [
+          "Orders"
+        ],
+        "summary": "List carrier branches assignable beyond the connected set — branches of connected carriers plus every active company in the caller's own organization, whatever its type; optional q name filter. Send a load to one with carrierCompanyId. The list is not filtered by a store's carrier allow-list, and a carrier whose compliance documents have expired can still be refused when you send the order",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "default": 1,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "schema": {
+              "default": 20,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Paginated companies, name order",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "name",
+                          "city",
+                          "state",
+                          "parent",
+                          "ownOrg"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "description": "Send a load here with carrierCompanyId on POST/PUT /orders."
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "city": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "state": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "parent": {
+                            "type": "object",
+                            "required": [
+                              "id",
+                              "name"
+                            ],
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "name": {
+                                "type": "string"
+                              }
+                            },
+                            "nullable": true,
+                            "description": "The company this one sits directly under: for a carrier location, usually the carrier’s HQ."
+                          },
+                          "ownOrg": {
+                            "type": "boolean",
+                            "description": "True for a company in your own organization, which can be of any type, not only a carrier. False for a location of a connected carrier."
+                          }
+                        }
+                      }
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/PaginatedResponse/properties/meta"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "x-public": true,
+        "security": [
+          {
+            "apiKeyAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "operationId": "get-orders-assignable-carrier-branches",
+        "x-classification": "PUBLIC"
+      }
+    },
     "/orders/load-board": {
       "get": {
         "tags": [
@@ -28314,6 +28452,176 @@
           }
         ],
         "operationId": "post-suppliers",
+        "x-classification": "PUBLIC",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "description": "Unique key that makes this write safe to retry. 16-200 characters of [A-Za-z0-9_-] — a UUID works. Retrying with the SAME key and the same body replays the original response (with Idempotency-Replayed: true) without re-running side effects; the record is kept 24h. Reusing a key with a DIFFERENT body returns 409 IDEMPOTENCY_KEY_CONFLICT, so use a fresh key per distinct request. Omitting it returns 400 IDEMPOTENCY_KEY_REQUIRED.",
+            "schema": {
+              "type": "string",
+              "minLength": 16,
+              "maxLength": 200,
+              "pattern": "^[A-Za-z0-9_-]{16,200}$"
+            }
+          }
+        ]
+      }
+    },
+    "/tank-readings": {
+      "post": {
+        "tags": [
+          "Locations"
+        ],
+        "summary": "Push tank level readings from a tank sensor (tank_readings:write)",
+        "description": "Send up to 100 readings. Identify each tank by `assetId`, or by `tankName` plus `locationName` (exact match, ignoring case). Send `timestamp` with every reading: a reading without one is stamped with the time it arrives, so a late retry of an old level would overwrite a newer one. `timestamp` is ISO 8601 with an offset, or epoch milliseconds; one more than 5 minutes in the future is stamped with the arrival time. Unknown top-level keys are ignored and named in the `EC-Ignored-Fields` header. Unknown keys inside a reading are ignored silently, so check field names: a misspelled `timestamp` means the reading is stamped with its arrival time. A reading older than the tank's last reading is skipped. A well-formed reading that matches no tank, or more than one, is reported in `skipped` with a reason (`NO_MATCH`, `AMBIGUOUS_MATCH` or `STALE_READING`). A malformed body is a 400 and nothing is written. Only the calling company's own tanks match. Each push writes one audit row and counts against the monthly cap.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "readings": {
+                    "minItems": 1,
+                    "maxItems": 100,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "assetId": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "tankName": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 120
+                        },
+                        "locationName": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 200
+                        },
+                        "currentLevel": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 2147483647,
+                          "description": "Quantity in the tank's own unit, not a percentage."
+                        },
+                        "timestamp": {
+                          "description": "ISO 8601 with an offset, or epoch milliseconds. A time more than 5 minutes in the future is stamped with the arrival time.",
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "date-time",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                            },
+                            {
+                              "type": "integer",
+                              "minimum": 100000000000,
+                              "maximum": 9007199254740991
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "currentLevel"
+                      ]
+                    }
+                  }
+                },
+                "required": [
+                  "readings"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Counts, and the readings that were not applied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "received",
+                        "processed",
+                        "skipped"
+                      ],
+                      "properties": {
+                        "received": {
+                          "type": "integer"
+                        },
+                        "processed": {
+                          "type": "integer"
+                        },
+                        "skipped": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "required": [
+                              "index",
+                              "reason"
+                            ],
+                            "properties": {
+                              "index": {
+                                "type": "integer"
+                              },
+                              "reason": {
+                                "type": "string",
+                                "enum": [
+                                  "NO_MATCH",
+                                  "AMBIGUOUS_MATCH",
+                                  "STALE_READING"
+                                ]
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "x-public": true,
+        "security": [
+          {
+            "apiKeyAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "operationId": "post-tank-readings",
         "x-classification": "PUBLIC",
         "parameters": [
           {

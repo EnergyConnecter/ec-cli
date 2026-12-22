@@ -2375,7 +2375,8 @@
             "properties": {
               "truckType": {
                 "type": "string",
-                "maxLength": 50
+                "maxLength": 50,
+                "description": "Required truck type. It limits bidding: only a carrier whose fleet has this type can bid. Omit it for any truck. Standard values: Truck & Trailer, Bobtail, Box Truck, Flatbed, Dry Van, Reefer, Tank Wagon, Pump Truck. A standard value in other casing is saved in this spelling; any other value is saved as sent, without surrounding spaces, and matches only a fleet type with the same text."
               },
               "hazmat": {
                 "type": "boolean"
@@ -17983,6 +17984,7 @@
           "Orders"
         ],
         "summary": "Update order",
+        "description": "On a non-draft order, a new carrierCompanyId sends no new offer. POSTED or BIDDING: it is saved, but that carrier cannot accept. ASSIGNED: that carrier takes over the pending offer and can accept it. CONFIRMED or IN_TRANSIT: that carrier is put on the committed load with no acceptance step (409 once a driver has loaded). To offer a POSTED or CANCELLED order, assign it (POST /orders/{id}/assign on the public API, assign-direct in the portal).",
         "parameters": [
           {
             "name": "id",
@@ -18249,6 +18251,114 @@
           }
         ],
         "operationId": "post-orders-id-accept",
+        "x-classification": "PUBLIC"
+      }
+    },
+    "/orders/{id}/assign": {
+      "post": {
+        "tags": [
+          "Orders"
+        ],
+        "summary": "Assign a DRAFT/POSTED/CANCELLED order directly to one connected carrier (Poster)",
+        "description": "Offers the load to the carrier, who must accept (ASSIGNED); use it to offer a load to another carrier after a decline. Your own org's trucks are CONFIRMED at once. Waterfall assignment is not part of the public API. Over the public API the key creator's email must be verified.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "description": "Unique key that makes this write safe to retry. 16-200 characters of [A-Za-z0-9_-] — a UUID works. Retrying with the SAME key and the same body replays the original response (with Idempotency-Replayed: true) without re-running side effects; the record is kept 24h. Reusing a key with a DIFFERENT body returns 409 IDEMPOTENCY_KEY_CONFLICT, so use a fresh key per distinct request. Omitting it returns 400 IDEMPOTENCY_KEY_REQUIRED.",
+            "schema": {
+              "type": "string",
+              "minLength": 16,
+              "maxLength": 200,
+              "pattern": "^[A-Za-z0-9_-]{16,200}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "carrierId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  }
+                },
+                "required": [
+                  "carrierId"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Order assigned",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Order"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "description": "Missing scope, the key creator's email is not verified, or the carrier is not on the store's carrier list"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "description": "`CARRIER_DOCS_EXPIRED` when you block carriers with expired documents and this one has some. `CREDIT_APPROVAL_REQUIRED` when the customer is on credit hold. `CONTRACT_ORDER_LOCKED` for a contract order. `CONFLICT` for a cancelled dry run, a cancelled Capacity Exchange order, or an order that changed while being assigned.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "x-public": true,
+        "security": [
+          {
+            "apiKeyAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "operationId": "post-orders-id-assign-direct",
         "x-classification": "PUBLIC"
       }
     },
@@ -25041,7 +25151,8 @@
                             "DALE_XLSX",
                             "VENTURE_TXT",
                             "EMAIL_AUTO",
-                            "PRF"
+                            "PRF",
+                            "FMFR_JSON"
                           ]
                         },
                         "status": {
@@ -25085,6 +25196,13 @@
                             },
                             "malformedRows": {
                               "type": "integer"
+                            },
+                            "terminalLabels": {
+                              "type": "object",
+                              "additionalProperties": {
+                                "type": "string"
+                              },
+                              "description": "The file's own name for an unmapped terminal code, by code"
                             }
                           }
                         },
@@ -25194,6 +25312,7 @@
                       "DALE_XLSX",
                       "VENTURE_TXT",
                       "EMAIL_AUTO",
+                      "FMFR_JSON",
                       "AUTO",
                       "OPIS"
                     ]
@@ -25272,7 +25391,8 @@
                               "DALE_XLSX",
                               "VENTURE_TXT",
                               "EMAIL_AUTO",
-                              "PRF"
+                              "PRF",
+                              "FMFR_JSON"
                             ]
                           },
                           "rawLabel": {
@@ -25359,7 +25479,8 @@
                             "DALE_XLSX",
                             "VENTURE_TXT",
                             "EMAIL_AUTO",
-                            "PRF"
+                            "PRF",
+                            "FMFR_JSON"
                           ]
                         },
                         "rawLabel": {
@@ -25418,7 +25539,8 @@
                       "OPIS_PDF",
                       "DALE_XLSX",
                       "VENTURE_TXT",
-                      "EMAIL_AUTO"
+                      "EMAIL_AUTO",
+                      "FMFR_JSON"
                     ]
                   },
                   "rawLabel": {
@@ -25509,7 +25631,8 @@
                               "DALE_XLSX",
                               "VENTURE_TXT",
                               "EMAIL_AUTO",
-                              "PRF"
+                              "PRF",
+                              "FMFR_JSON"
                             ]
                           },
                           "sourceCode": {
@@ -25628,7 +25751,8 @@
                             "DALE_XLSX",
                             "VENTURE_TXT",
                             "EMAIL_AUTO",
-                            "PRF"
+                            "PRF",
+                            "FMFR_JSON"
                           ]
                         },
                         "sourceCode": {
@@ -25692,7 +25816,8 @@
                       "OPIS_PDF",
                       "DALE_XLSX",
                       "VENTURE_TXT",
-                      "EMAIL_AUTO"
+                      "EMAIL_AUTO",
+                      "FMFR_JSON"
                     ]
                   },
                   "sourceCode": {
@@ -25798,7 +25923,8 @@
                             "DALE_XLSX",
                             "VENTURE_TXT",
                             "EMAIL_AUTO",
-                            "PRF"
+                            "PRF",
+                            "FMFR_JSON"
                           ]
                         },
                         "status": {
@@ -25851,6 +25977,13 @@
                             },
                             "malformedRows": {
                               "type": "integer"
+                            },
+                            "terminalLabels": {
+                              "type": "object",
+                              "additionalProperties": {
+                                "type": "string"
+                              },
+                              "description": "The file's own name for an unmapped terminal code, by code"
                             }
                           },
                           "nullable": true

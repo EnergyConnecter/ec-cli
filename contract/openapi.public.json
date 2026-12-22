@@ -24397,7 +24397,7 @@
         "tags": [
           "Payments"
         ],
-        "summary": "Charge an invoice your company OWES (payments:write), with a payment method your company saved. Payer only; OUTSTANDING or OVERDUE invoices only; live keys only. Disabled until Energy Connect staff opt your company in: until then 403 PAYMENTS_API_NOT_ENABLED, and a key cannot be issued with this scope",
+        "summary": "Charge an invoice your company OWES (payments:write), with a payment method your company saved (paymentMethodId from GET /payments/methods). Payer only; OUTSTANDING or OVERDUE invoices only; live keys only. Disabled until Energy Connect staff opt your company in: until then 403 PAYMENTS_API_NOT_ENABLED, and a key cannot be issued with this scope",
         "description": "Public API: needs a live key holding `payments:write`, and the company must be opted in by Energy Connect staff (otherwise 403 PAYMENTS_API_NOT_ENABLED). Payer only: the key's company must be the invoice's payer. Idempotency-Key is required.",
         "requestBody": {
           "required": true,
@@ -24514,6 +24514,136 @@
               "minLength": 16,
               "maxLength": 200,
               "pattern": "^[A-Za-z0-9_-]{16,200}$"
+            }
+          }
+        ]
+      }
+    },
+    "/payments/methods": {
+      "get": {
+        "tags": [
+          "Payments"
+        ],
+        "summary": "List the payment methods your company saved (payments:read), default first. The id is the paymentMethodId for POST /payments/charge; only display fields are returned",
+        "responses": {
+          "200": {
+            "description": "Paginated saved payment methods, default first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "type",
+                          "brand",
+                          "bankName",
+                          "last4",
+                          "expiresMonth",
+                          "expiresYear",
+                          "isDefault"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "description": "Send as paymentMethodId on POST /payments/charge."
+                          },
+                          "type": {
+                            "type": "string",
+                            "enum": [
+                              "CREDIT_CARD",
+                              "ACH",
+                              "BANK_ACCOUNT"
+                            ]
+                          },
+                          "brand": {
+                            "type": "string",
+                            "nullable": true,
+                            "description": "Card brand"
+                          },
+                          "bankName": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "last4": {
+                            "type": "string",
+                            "description": "Last four digits"
+                          },
+                          "expiresMonth": {
+                            "type": "integer",
+                            "nullable": true
+                          },
+                          "expiresYear": {
+                            "type": "integer",
+                            "nullable": true
+                          },
+                          "isDefault": {
+                            "type": "boolean"
+                          }
+                        }
+                      }
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/PaginatedResponse/properties/meta"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "x-public": true,
+        "security": [
+          {
+            "apiKeyAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-classification": "PUBLIC",
+        "operationId": "get-billing-payment-methods",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "default": 1,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "schema": {
+              "default": 20,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
             }
           }
         ]

@@ -17369,6 +17369,7 @@
                                 "items": {
                                   "type": "object",
                                   "required": [
+                                    "id",
                                     "product",
                                     "quantity",
                                     "gallons",
@@ -17377,6 +17378,12 @@
                                     "terminal"
                                   ],
                                   "properties": {
+                                    "id": {
+                                      "type": "string",
+                                      "format": "uuid",
+                                      "nullable": true,
+                                      "description": "Order line id: send it as productPricing.lines[].lineId on a formula bid."
+                                    },
                                     "product": {
                                       "type": "string",
                                       "nullable": true
@@ -18397,7 +18404,7 @@
                 "properties": {
                   "rate": {
                     "nullable": true,
-                    "description": "Freight rate in $/gal, up to 6 decimal places. POST /v1/public/orders/{id}/bids rounds a 7th decimal half-up to 6, as it does a per-gallon fee row (unit \"/gal\" at 6 decimals, or \"¢/gal\" at 4 decimals of cents); the portal route returns 400. Omit on an index/terminal-priced bid.",
+                    "description": "Freight rate in $/gal, up to 6 decimal places. POST /v1/public/orders/{id}/bids rounds a 7th decimal half-up to 6, as it does a per-gallon fee row (unit \"/gal\" at 6 decimals, or \"¢/gal\" at 4 decimals of cents); the portal route returns 400. Omit on an index/terminal-priced bid. On a fixed-price load, omit it (or send the posted rate of line 0) to book the load at the posted price: the server prices the booking from the load lines; any other rate is an ordinary bid at that rate.",
                     "type": "number",
                     "minimum": 0.01
                   },
@@ -23252,7 +23259,7 @@
         "tags": [
           "Orders"
         ],
-        "summary": "Publish order (DRAFT → POSTED) — an internal bid goes to its invited carriers (BIDDING), a carrier-addressed order is an offer, the rest post to the load board",
+        "summary": "Publish order (DRAFT → POSTED) — an internal bid goes to its invited carriers (BIDDING), a carrier-addressed or broker-addressed order is an offer (ASSIGNED), the rest post to the load board",
         "description": "An internal_bid goes to its invited carriers (BIDDING), never to the load board, and is a 400 \"An internal bid needs at least one invited carrier\" when it has none. Invited carriers receive a bid-request email. Publishing a draft saved in the portal also emails the invitees stored on it.",
         "parameters": [
           {

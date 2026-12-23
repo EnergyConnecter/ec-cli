@@ -17,7 +17,8 @@ use std::io::{IsTerminal, Read, Write};
 
 const SKILL: &str = include_str!("../skill/SKILL.md");
 const AGENTS: &str = include_str!("../skill/agents-snippet.md");
-const RESOURCES: &[&str] = &["auth", "partners", "locations", "orders", "prices", "loads", "invoices", "bids"];
+const RESOURCES: &[&str] =
+    &["auth", "partners", "locations", "orders", "prices", "loads", "invoices", "bids", "deliveries"];
 const MAX_PAGES: u32 = 1000;
 
 fn main() {

@@ -2,7 +2,7 @@
 
 Use the `ec` command for Energy Connect orders, prices, loads and invoices. Run `ec skill` for the full guide.
 
-- Read: `ec auth status`, `ec partners find`, `ec locations list`, `ec orders list`, `ec orders get <id>`, `ec prices rack`, `ec prices spot`, `ec loads list`, `ec invoices list`, `ec invoices get <id>`, `ec invoices pdf <id>`. Add `--json` for machine output.
+- Read: `ec auth status`, `ec partners find`, `ec locations list`, `ec orders list`, `ec orders get <id>`, `ec prices rack`, `ec prices spot`, `ec loads list`, `ec invoices list`, `ec invoices get <id>`, `ec invoices pdf <id>`, `ec deliveries list`. Add `--json` for machine output.
 - Create an order: `ec orders create -f order.json --dry-run` first, show the user the request, then `ec orders create -f order.json --idempotency-key <key>`. After a timeout, re-run with the same key.
 - Bids: `ec bids list <orderId>`.
 - Cancel, accept, issue or mark paid cannot be undone: `ec orders cancel <id>`, `ec bids accept <orderId> --bid-id <bidId>`, `ec invoices issue <id>`, `ec invoices mark-paid <id>`. Run it with `--json` and no confirm flag: it writes nothing, prints a preview with a `confirmToken`, and exits 8. Show the user the preview, get a yes, then run the same command again with `--confirm-token <token>`. If it exits 8 again with `CONFIRM_PREVIEW_CHANGED`, the record changed: show the user the new preview and get a new yes. The token proves the arguments were previewed, not that a person saw them; never pass `--yes` without the user's yes to this exact action.

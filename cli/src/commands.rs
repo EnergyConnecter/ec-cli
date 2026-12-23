@@ -64,6 +64,7 @@ pub const COMMANDS: &[Command] = &[
     cmd("loads", "dispatch", "dispatch_load", &[], Some("id")),
     cmd("loads", "pickup", "confirm_pickup", &[], Some("id")),
     cmd("loads", "deliver", "submit_delivery", &[], Some("id")),
+    cmd("deliveries", "list", "list_deliveries", &["id", "status"], None),
     cmd("invoices", "list", "list_invoices", &["id", "invoiceNumber", "status", "total", "dueDate", "orderId"], None),
     cmd("invoices", "get", "get_invoice", &[], Some("id")),
     cmd("invoices", "pdf", "get_invoice_pdf", &[], Some("id")),
@@ -89,7 +90,6 @@ const BID_COLUMNS: &[&str] = &[
 /// An entry may name a tool the embedded catalog does not carry yet: the API
 /// repo checks this crate against its own tree before the contract PR lands here.
 pub const NOT_YET: &[(&str, &str)] = &[
-    ("list_deliveries", "EC-9762"),
     ("list_recurring_orders", "EC-7897"),
     ("pause_recurring_order", "EC-7897"),
     ("resume_recurring_order", "EC-7897"),
@@ -204,7 +204,7 @@ mod tests {
             .windows(3)
             .filter(|w| {
                 w[0] == "ec"
-                    && ["auth", "partners", "locations", "orders", "prices", "loads", "invoices", "bids"]
+                    && ["auth", "partners", "locations", "orders", "prices", "loads", "invoices", "bids", "deliveries"]
                         .contains(&w[1])
             })
             .map(|w| (w[1].to_string(), w[2].to_string()))

@@ -2140,6 +2140,11 @@
             "nullable": true,
             "description": "Your own item id for the line's product, the id productErpId accepts on create. The id you sent for the line on create or update, while it is still one of your active ids for the line's product. Otherwise your only id for that product. Null when productCode is null, or you have no active id for that product, or more than one and none was sent for this line: an id is never guessed."
           },
+          "ownProductName": {
+            "type": "string",
+            "nullable": true,
+            "description": "The poster's own item name for productErpId, shown only to the poster; product keeps the EC name. Null when the line was not sent by productErpId, or you are not the poster."
+          },
           "supplierId": {
             "type": "string",
             "format": "uuid",

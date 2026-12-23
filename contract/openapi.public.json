@@ -17558,7 +17558,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Sourcing written. From the portal a carrier never overwrites a terminal or supplier the poster set; on the public route a dispatch system replaces it, and the order timeline records each replacement.",
+            "description": "Sourcing written. From the portal a carrier never overwrites a terminal or supplier the poster set; on the public route a dispatch system replaces it, and the order timeline records each replacement. A line moved to another terminal before loading drops its old loading numbers and keeps the one sent with the move. Once the load is loaded the public route changes neither the terminal nor the loading number (a blank or \"To Be Sent Later\" terminal is still filled) and the timeline records what was reported.",
             "content": {
               "application/json": {
                 "schema": {
@@ -17593,7 +17593,7 @@
                           "enum": [
                             0
                           ],
-                          "description": "Sent, as 0, only when no line changed: a loading number sent onto a line that already has one, a warehouse-sourced line, or (portal only) a terminal or supplier the poster set."
+                          "description": "Sent, as 0, only when no line changed: a loading number sent onto a line that already has one, a warehouse-sourced line, a terminal or loading number a dispatch system sent for a loaded load, or (portal only) a terminal or supplier the poster set."
                         }
                       }
                     }
@@ -17612,7 +17612,7 @@
             "$ref": "#/components/responses/NotFound"
           },
           "409": {
-            "description": "CONTRACT_ORDER_LOCKED: the order was placed against a contract and the request would replace a supplier a line already carries; nothing is written"
+            "description": "CONTRACT_ORDER_LOCKED: the order was placed against a contract and the request would replace a supplier a line already carries; nothing is written. Also when the order changed while the call was saving: reload and retry"
           },
           "429": {
             "$ref": "#/components/responses/RateLimited"
@@ -20484,7 +20484,7 @@
                               "effective": {
                                 "type": "string",
                                 "nullable": true,
-                                "description": "The loading number the line carries after the confirm. A number sent in lines[] wins; the one on file only fills an empty line."
+                                "description": "The loading number the line carries after the confirm. A number sent in lines[] wins; the one on file only fills an empty line, or one moved to another terminal, whose old number is dropped. On a loaded load the public route ignores a terminal or number that differs from the line's."
                               },
                               "mismatch": {
                                 "type": "boolean",

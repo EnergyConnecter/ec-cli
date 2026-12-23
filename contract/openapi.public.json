@@ -24481,7 +24481,7 @@
         },
         "responses": {
           "201": {
-            "description": "The charge was submitted: the payment and the invoice. The payment status is PROCESSING until Invoice Fuel settles it (ACH), SUCCEEDED when it already has, or FAILED when the charge was declined (a decline is still a 201: read payment.status). The payer is charged the invoice total plus the processing fee: card 3.5% + $0.50, ACH $1.40",
+            "description": "The charge was submitted: the payment and the invoice. The payment status is PROCESSING until Invoice Fuel settles it (ACH), SUCCEEDED when it already has, or FAILED when the charge was declined (a decline is still a 201: read payment.status). PROCESSING also means the processor did not confirm the charge. Do not charge again; poll GET /payments/{id}. If it becomes FAILED, retry with a new key. The payer is charged the invoice total plus the processing fee: card 3.5% + $0.50, ACH $1.40",
             "content": {
               "application/json": {
                 "schema": {
@@ -24543,7 +24543,7 @@
             "description": "PAYMENT_PROCESSOR_UNAVAILABLE (the payment processor is unavailable). The Idempotency-Key is held as outcome unknown for 24 hours (a same-key retry gets 409), so retry with a new key"
           },
           "503": {
-            "description": "SERVICE_UNAVAILABLE, two cases. \"Payments are temporarily unavailable while we upgrade our processors\" (payments frozen): the Idempotency-Key is held for about 60 seconds, then retry with the same key. \"Invoice Fuel is temporarily unavailable\" (the processor is down): the key is held as outcome unknown for 24 hours, so check GET /v1/public/payments, then retry with a new key"
+            "description": "SERVICE_UNAVAILABLE, two cases. \"Payments are temporarily unavailable while we upgrade our processors\" (payments frozen): the Idempotency-Key is held for about 60 seconds, then retry with the same key. \"Invoice Fuel is temporarily unavailable\" (the processor is down): no charge was submitted. Retry later with a new key"
           }
         },
         "x-public": true,

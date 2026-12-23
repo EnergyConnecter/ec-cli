@@ -235,10 +235,11 @@ fn a_500_is_one_request() {
 
 #[test]
 fn a_refused_connection_is_a_transport_error_after_two_retries() {
-    let port = {
-        let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
-        l.local_addr().unwrap().port()
-    };
+    // The local end of an open connection: nothing listens on its port, and no other test can take it
+    // while `held` is open.
+    let peer = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let held = std::net::TcpStream::connect(peer.local_addr().unwrap()).unwrap();
+    let port = held.local_addr().unwrap().port();
     let sleeps = Arc::new(Mutex::new(Vec::new()));
     let mut c = Ctx::new(format!("http://127.0.0.1:{port}/v1/public"), Some("ec_test_sentinelkey".into()));
     let s = sleeps.clone();

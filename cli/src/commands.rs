@@ -89,6 +89,7 @@ const BID_COLUMNS: &[&str] = &[
 /// An entry may name a tool the embedded catalog does not carry yet: the API
 /// repo checks this crate against its own tree before the contract PR lands here.
 pub const NOT_YET: &[(&str, &str)] = &[
+    ("list_deliveries", "EC-9762"),
     ("list_recurring_orders", "EC-7897"),
     ("pause_recurring_order", "EC-7897"),
     ("resume_recurring_order", "EC-7897"),

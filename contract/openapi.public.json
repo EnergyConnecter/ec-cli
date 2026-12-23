@@ -17558,7 +17558,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Sourcing written. From the portal a carrier never overwrites a terminal or supplier the poster set; on the public route a dispatch system replaces it, and the order timeline records each replacement. A line moved to another terminal before loading drops its old loading numbers and keeps the one sent with the move. Once the load is loaded the public route changes neither the terminal nor the loading number (a blank or \"To Be Sent Later\" terminal is still filled) and the timeline records what was reported.",
+            "description": "Sourcing written. From the portal a carrier never overwrites a terminal or supplier the poster set; on the public route a dispatch system replaces it, and the order timeline records each replacement. A line moved to another terminal before loading drops its old loading numbers and keeps the one sent with the move. A line given another supplier before loading drops its loading number and the order-level one, and takes the number sent with the change, else the one the line holds for the new supplier. Once the load is loaded the public route changes neither the terminal, the supplier nor the loading number (a blank or \"To Be Sent Later\" terminal or supplier is still filled) and the timeline records what was reported.",
             "content": {
               "application/json": {
                 "schema": {
@@ -17593,7 +17593,7 @@
                           "enum": [
                             0
                           ],
-                          "description": "Sent, as 0, only when no line changed: a loading number sent onto a line that already has one, a warehouse-sourced line, a terminal or loading number a dispatch system sent for a loaded load, or (portal only) a terminal or supplier the poster set."
+                          "description": "Sent, as 0, only when no line changed: a loading number sent onto a line that already has one, a warehouse-sourced line, a terminal, supplier or loading number a dispatch system sent for a loaded load, the supplier the line already has, sent by name, or (portal only) a terminal or supplier the poster set."
                         }
                       }
                     }
@@ -20484,7 +20484,7 @@
                               "effective": {
                                 "type": "string",
                                 "nullable": true,
-                                "description": "The loading number the line carries after the confirm. A number sent in lines[] wins; the one on file only fills an empty line, or one moved to another terminal, whose old number is dropped. On a loaded load the public route ignores a terminal or number that differs from the line's."
+                                "description": "The loading number the line carries after the confirm. A number sent in lines[] wins; the one on file only fills an empty line, or one moved to another terminal, whose old number is dropped. At the first confirm, a line given another supplier drops the old number for the one sent, else the one on file. On a loaded load the public route ignores a terminal, supplier or number that differs from the line's."
                               },
                               "mismatch": {
                                 "type": "boolean",
@@ -22811,7 +22811,7 @@
                   },
                   "freightRate": {
                     "nullable": true,
-                    "description": "At most 6 decimal places; the public API rounds a 7th half-up.",
+                    "description": "Dollars per gallon. At most 6 decimal places; the public API rounds a 7th half-up. A load whose lines are all in gallons stores it as each line rate. A load with another volume unit, or volume mixed with weight or count, stores line rate 0 and prices the gallons as one per-gallon fee on the forwarded order. A load with only weight or count lines answers 400 for a rate above 0: omit it, or send 0 or null.",
                     "type": "number",
                     "minimum": 0
                   }
@@ -25724,7 +25724,8 @@
                       "DALE_XLSX",
                       "VENTURE_TXT",
                       "EMAIL_AUTO",
-                      "FMFR_JSON"
+                      "FMFR_JSON",
+                      "PRF"
                     ]
                   },
                   "rawLabel": {
@@ -26001,7 +26002,8 @@
                       "DALE_XLSX",
                       "VENTURE_TXT",
                       "EMAIL_AUTO",
-                      "FMFR_JSON"
+                      "FMFR_JSON",
+                      "PRF"
                     ]
                   },
                   "sourceCode": {

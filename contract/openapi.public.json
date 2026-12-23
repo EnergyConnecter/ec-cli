@@ -309,6 +309,7 @@
                 "delivery_ticket.signed",
                 "bol.submitted",
                 "delivery.rejected",
+                "delivery.attempt_failed",
                 "invoice.created",
                 "invoice.voided",
                 "invoice.disputed",
@@ -436,6 +437,7 @@
               "delivery_ticket.signed",
               "bol.submitted",
               "delivery.rejected",
+              "delivery.attempt_failed",
               "invoice.created",
               "invoice.voided",
               "invoice.disputed",
@@ -493,6 +495,7 @@
           "delivery_ticket.signed": "WebhookEventDataDeliveryTicket",
           "bol.submitted": "WebhookEventDataOrder",
           "delivery.rejected": "WebhookEventDataOrder",
+          "delivery.attempt_failed": "WebhookEventDataOrder",
           "invoice.created": "WebhookEventDataInvoiceStatus",
           "invoice.voided": "WebhookEventDataInvoiceStatus",
           "invoice.disputed": "WebhookEventDataInvoiceStatus",
@@ -581,7 +584,7 @@
       },
       "WebhookEventDataOrder": {
         "type": "object",
-        "description": "Body of `bol.submitted` and `delivery.rejected`. `bol.submitted` reports the order, not the document. Read the documents of the order through the API. For `delivery.rejected`, read `delivery.rejectedAt` and `delivery.rejectionReason` on the order.",
+        "description": "Body of `bol.submitted`, `delivery.rejected` and `delivery.attempt_failed`. `bol.submitted` reports the order, not the document. Read the documents of the order through the API. For `delivery.rejected`, read `delivery.rejectedAt` and `delivery.rejectionReason` on the order. `delivery.attempt_failed` goes to the poster only: read `failedAttempt` on the order.",
         "required": [
           "orderId"
         ],
@@ -589,7 +592,7 @@
         "properties": {
           "orderId": {
             "type": "string",
-            "description": "The order that received the bill of lading, or whose delivery was rejected."
+            "description": "The order that received the bill of lading, whose delivery was rejected, or whose delivery attempt failed."
           }
         }
       },
@@ -1468,6 +1471,39 @@
             "nullable": true,
             "description": "The recurring series this order belongs to; null on a hauler's read."
           },
+          "failedAttempt": {
+            "type": "object",
+            "required": [
+              "at",
+              "reason",
+              "note"
+            ],
+            "properties": {
+              "at": {
+                "type": "string",
+                "format": "date-time",
+                "nullable": true
+              },
+              "reason": {
+                "type": "string",
+                "nullable": true,
+                "enum": [
+                  "SITE_CLOSED",
+                  "NO_ACCESS",
+                  "TANK_FULL",
+                  "REFUSED",
+                  "OTHER",
+                  null
+                ]
+              },
+              "note": {
+                "type": "string",
+                "nullable": true
+              }
+            },
+            "nullable": true,
+            "description": "The open report that the driver arrived but could not deliver a single-stop load (POST /orders/{id}/failed-attempt). Null when none is open. On your own order: when, why and the note. On a haul you accepted: the reason only, with at and note null. Null on every other read."
+          },
           "isPetition": {
             "type": "boolean"
           },
@@ -1570,6 +1606,7 @@
           "isPetition",
           "isExtraction",
           "isSplitLoad",
+          "failedAttempt",
           "creditApprovalRequired",
           "creditApprovedAt",
           "pendingPriceRequest",
@@ -2608,7 +2645,8 @@
           "deliveryAddressId": {
             "type": "string",
             "maxLength": 64,
-            "nullable": true
+            "nullable": true,
+            "description": "Ship-to on deliveryConnectionId: the id from GET /connections/{id}/ship-tos. It does not fill the address: in the same request, send that row’s name, street, city, state and zip as destinationName, destinationStreet, destinationCity, destinationState and destinationZip."
           },
           "creditHoldAcknowledged": {
             "type": "boolean",
@@ -2770,7 +2808,8 @@
                 "deliveryAddressId": {
                   "type": "string",
                   "maxLength": 64,
-                  "nullable": true
+                  "nullable": true,
+                  "description": "Ship-to on deliveryConnectionId: the id from GET /connections/{id}/ship-tos. It does not fill the address: in the same request, send that row’s name, street, city, state and zip as destinationName, destinationStreet, destinationCity, destinationState and destinationZip."
                 },
                 "shipToErpId": {
                   "type": "string",
@@ -2987,7 +3026,7 @@
                       "assetKey": {
                         "type": "string",
                         "maxLength": 200,
-                        "description": "The tank: its Asset id at the order's locationId, or its ship-to asset id (else it is matched by name)."
+                        "description": "The tank: its Asset id at the order's locationId, or tanks[].assetKey from GET /connections/{id}/ship-tos (else it is matched by name). Send unitCode on the line to be sure of the unit: a tank that is not matched, or has no unit on file, lends none."
                       },
                       "name": {
                         "type": "string",
@@ -3246,7 +3285,8 @@
           "deliveryAddressId": {
             "type": "string",
             "maxLength": 64,
-            "nullable": true
+            "nullable": true,
+            "description": "Ship-to on deliveryConnectionId: the id from GET /connections/{id}/ship-tos. It does not fill the address: in the same request, send that row’s name, street, city, state and zip as destinationName, destinationStreet, destinationCity, destinationState and destinationZip. Without them the order keeps the address it had."
           },
           "customerErpId": {
             "$ref": "#/components/schemas/CreateOrderRequest/properties/customerErpId"
@@ -3453,7 +3493,7 @@
                       "assetKey": {
                         "type": "string",
                         "maxLength": 200,
-                        "description": "The tank: its Asset id at the order's locationId, or its ship-to asset id (else it is matched by name)."
+                        "description": "The tank: its Asset id at the order's locationId, or tanks[].assetKey from GET /connections/{id}/ship-tos (else it is matched by name). Send unitCode on the line to be sure of the unit: a tank that is not matched, or has no unit on file, lends none."
                       },
                       "name": {
                         "type": "string",
@@ -11582,6 +11622,191 @@
         ],
         "x-classification": "PUBLIC",
         "operationId": "post-connections-id-resubmit"
+      }
+    },
+    "/connections/{id}/ship-tos": {
+      "get": {
+        "tags": [
+          "Connections"
+        ],
+        "summary": "List a connection’s ship-tos: the delivery sites, with the ids an order is created with. q matches the name, the address and the ship-to code stored on the site, which rows do not include; a name prefix sorts first. To order to a row, send its id as deliveryAddressId (with this connection id as deliveryConnectionId) and, in the same request, its name, street, city, state and zip as destinationName, destinationStreet, destinationCity, destinationState and destinationZip: the id alone gives the order no address. A tank’s assetKey goes in lines[].assetFills. A connection that is not ACCEPTED answers an empty list",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "maxLength": 100
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "description": "Above 100 is treated as 100.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 50
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Paginated ship-tos",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "name",
+                          "street",
+                          "city",
+                          "state",
+                          "zip",
+                          "codes",
+                          "tanks"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "nullable": true,
+                            "description": "Send as deliveryAddressId, and in the same request send this row’s name, street, city, state and zip as destinationName, destinationStreet, destinationCity, destinationState and destinationZip: the id alone gives the order no address. Not a UUID. null when the stored id is over 64 characters, which the order API cannot take: order to that site with the destination fields only."
+                          },
+                          "name": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "street": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "city": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "state": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "zip": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "codes": {
+                            "type": "array",
+                            "description": "Your own company’s active codes for this site (the other company’s are never returned).",
+                            "items": {
+                              "type": "object",
+                              "required": [
+                                "code",
+                                "system"
+                              ],
+                              "properties": {
+                                "code": {
+                                  "type": "string"
+                                },
+                                "system": {
+                                  "type": "string"
+                                }
+                              }
+                            }
+                          },
+                          "tanks": {
+                            "type": "array",
+                            "description": "Active tanks at this site. Empty when id is null, because no key could match.",
+                            "items": {
+                              "type": "object",
+                              "required": [
+                                "assetKey",
+                                "name",
+                                "product"
+                              ],
+                              "properties": {
+                                "assetKey": {
+                                  "type": "string",
+                                  "description": "Send as lines[].assetFills[].assetKey. When it matches a tank stored for this ship-to and the line sends no unitCode, the line takes that tank’s unit; when it does not match, the fill is still saved and unitCode decides."
+                                },
+                                "name": {
+                                  "type": "string",
+                                  "nullable": true
+                                },
+                                "product": {
+                                  "type": "string",
+                                  "nullable": true
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/PaginatedResponse/properties/meta"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "description": "Connection not visible to the caller"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "x-public": true,
+        "security": [
+          {
+            "apiKeyAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "operationId": "get-connections-id-delivery-addresses",
+        "x-classification": "PUBLIC"
       }
     },
     "/customers": {
@@ -22741,6 +22966,129 @@
         "x-classification": "PUBLIC"
       }
     },
+    "/orders/{id}/failed-attempt": {
+      "post": {
+        "tags": [
+          "Orders"
+        ],
+        "summary": "Report that the driver arrived but couldn't deliver a single-stop load",
+        "description": "Assigned carrier only; anyone else gets 404. CONFIRMED or IN_TRANSIT single-stop loads. The status does not change. The poster is notified and receives the `delivery.attempt_failed` webhook. The report is returned as `failedAttempt` on the order: all of it to the poster, the reason only to you. One report can be open at a time. It closes when you deliver the load, or when the poster reschedules it, gives it to another carrier, turns it into a dry run or cancels it. While it is open, `assignee-cancel` answers 409. On a split load, skip the stop instead (409).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "description": "Unique key that makes this write safe to retry. 16-200 characters of [A-Za-z0-9_-] — a UUID works. Retrying with the SAME key and the same body replays the original response (with Idempotency-Replayed: true) without re-running side effects; the record is kept 24h. Reusing a key with a DIFFERENT body returns 409 IDEMPOTENCY_KEY_CONFLICT, so use a fresh key per distinct request. Omitting it returns 400 IDEMPOTENCY_KEY_REQUIRED.",
+            "schema": {
+              "type": "string",
+              "minLength": 16,
+              "maxLength": 200,
+              "pattern": "^[A-Za-z0-9_-]{16,200}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "reason": {
+                    "type": "string",
+                    "enum": [
+                      "SITE_CLOSED",
+                      "NO_ACCESS",
+                      "TANK_FULL",
+                      "REFUSED",
+                      "OTHER"
+                    ]
+                  },
+                  "note": {
+                    "nullable": true,
+                    "type": "string",
+                    "maxLength": 500
+                  }
+                },
+                "required": [
+                  "reason"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Reported",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "ok"
+                      ],
+                      "properties": {
+                        "ok": {
+                          "type": "boolean",
+                          "enum": [
+                            true
+                          ]
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "description": "Split load, the order is not CONFIRMED / IN_TRANSIT, its status changed, or an attempt is already reported"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "x-public": true,
+        "security": [
+          {
+            "apiKeyAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "operationId": "post-orders-id-failed-attempt",
+        "x-classification": "PUBLIC"
+      }
+    },
     "/orders/{id}/forward": {
       "post": {
         "tags": [
@@ -30476,7 +30824,7 @@
                   "events": {
                     "description": "The event types to deliver. See WebhookEventEnvelope for the body of each type.",
                     "minItems": 1,
-                    "maxItems": 18,
+                    "maxItems": 19,
                     "type": "array",
                     "items": {
                       "type": "string",
@@ -30493,6 +30841,7 @@
                         "delivery_ticket.signed",
                         "bol.submitted",
                         "delivery.rejected",
+                        "delivery.attempt_failed",
                         "invoice.created",
                         "invoice.voided",
                         "invoice.disputed",
@@ -30673,7 +31022,7 @@
                   },
                   "events": {
                     "minItems": 1,
-                    "maxItems": 18,
+                    "maxItems": 19,
                     "type": "array",
                     "items": {
                       "type": "string",
@@ -30690,6 +31039,7 @@
                         "delivery_ticket.signed",
                         "bol.submitted",
                         "delivery.rejected",
+                        "delivery.attempt_failed",
                         "invoice.created",
                         "invoice.voided",
                         "invoice.disputed",

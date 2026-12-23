@@ -111,6 +111,26 @@
       "annotations": { "readOnlyHint": true, "destructiveHint": false, "idempotentHint": true }
     },
     {
+      "name": "list_deliveries",
+      "title": "List deliveries",
+      "description": "Lists the loads a distributor or broker posted that deliver to your company, newest first. Read-only and carrier-free: no carrier, driver, rates, fees or bids; split loads show only your stop. Returns one page of loads. For a sync of what changed, send updatedSince and follow nextCursor; a change to only a load's invoice may not bring it back, so sync invoices with list_invoices.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "locationId": { "type": "string", "format": "uuid", "description": "Only loads whose ship-to you linked to this one of your locations. A load on a ship-to you have not linked is left out, and so are split loads." },
+          "updatedSince": { "type": "string", "format": "date-time", "description": "Return rows whose updatedAt is at or after this ISO 8601 date-time, ordered by updatedAt then id (ascending). sortBy, sortOrder and page are ignored, and meta becomes { pageSize, hasMore, nextCursor }. Walk by passing meta.nextCursor back as `cursor` until hasMore is false; an unchanged row is never skipped or repeated, and a row changed during the walk comes back again later with its new state. Keep the last nextCursor to resume the next sync run. Rows changed in the last 60 seconds are held back until a later page or run, so a change still being committed is never passed over. A walk reports changes only: a row that is deleted or discarded, or that leaves the filter (cancelled, unassigned, or moved to a status you did not ask for), simply stops appearing, so send status=all on order syncs and reconcile missing rows by id. Viewing or re-sending an invoice also moves its updatedAt, so expect harmless repeats." },
+          "cursor": { "type": "string", "maxLength": 200, "description": "The meta.nextCursor of the previous page of an updatedSince walk. Opaque; requires updatedSince (400 otherwise, and 400 for a malformed cursor)." },
+          "page": { "type": "integer", "minimum": 1 },
+          "pageSize": { "type": "integer", "minimum": 1, "maximum": 100 }
+        },
+        "additionalProperties": false
+      },
+      "operations": [{ "method": "GET", "path": "/deliveries" }],
+      "scopes": ["deliveries:read"],
+      "annotations": { "readOnlyHint": true, "destructiveHint": false, "idempotentHint": true },
+      "envelope": "meta"
+    },
+    {
       "name": "create_order",
       "title": "Create an order",
       "description": "Creates a fuel order for your company as a draft: one or more product lines delivered to a saved location or an inline address. The draft is not sent to anyone: a carrierCompanyId or orderType=bid is stored on it, and it becomes an offer to that carrier, or a posting carriers can bid on, once a person publishes it in the portal. With your own carrier company as the carrier it is confirmed at once. Returns the new order. It does not dispatch a driver or create an invoice. Use find_partner first to get carrier or supplier ids.",

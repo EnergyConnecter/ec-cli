@@ -81,6 +81,7 @@ booleans are checked before any request.
 | `ec loads dispatch <id> [--driver-name N] [--driver-phone P] [--driver-email E] [--channels sms,email] [--self-dispatch]` | `dispatch_load` |
 | `ec loads pickup <id> -f pickup.json` | `confirm_pickup` |
 | `ec loads deliver <id> --gallons-delivered G` | `submit_delivery` |
+| `ec deliveries list` | `list_deliveries` |
 | `ec invoices list` | `list_invoices` |
 | `ec invoices get <id>` | `get_invoice` |
 | `ec invoices pdf <id> [--output PATH] [--force]` | `get_invoice_pdf` |

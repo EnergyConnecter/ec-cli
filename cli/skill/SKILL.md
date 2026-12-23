@@ -17,6 +17,7 @@ description: Use the `ec` command to read orders, prices, load-board postings, b
 - `ec prices rack` lists rack prices. `ec prices spot` lists live spot prices from connected suppliers.
 - `ec loads list` lists the load board.
 - Five carrier writes (see the carrier flow below): `ec loads bid <id> --rate R`, `ec loads accept <id>`, `ec loads dispatch <id> --driver-name N --driver-phone P --channels sms,email`, `ec loads pickup <id> -f pickup.json` and `ec loads deliver <id> --gallons-delivered G`. Each takes `--dry-run`, `-f <file>` and `--idempotency-key`.
+- `ec deliveries list` lists loads delivered to your company.
 - `ec invoices list` lists invoices. `ec invoices get <id>` shows one. `ec invoices pdf <id>` saves the PDF.
 - `ec bids list <orderId>` lists every bid on an order you posted.
 - Four commands cannot be undone and need a confirm step (see the confirm flow below): `ec orders cancel <id> [--reason R]`, `ec bids accept <orderId> --bid-id <bidId>`, `ec invoices issue <id>` and `ec invoices mark-paid <id> [--paid-at T] [--notes N]`.

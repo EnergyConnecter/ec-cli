@@ -2359,11 +2359,13 @@
           },
           "deliveredQuantity": {
             "type": "number",
-            "nullable": true
+            "nullable": true,
+            "description": "NET delivered for this product. When the delivery reported only a load total, it is worked out if that total leaves one answer. An order with one line in gallons and no broker reads the total. Otherwise each line reads its loaded net, if the loaded nets add up exactly to the delivered net and no spill was reported. It stays null on a split load, a rejected delivery, mixed units, a total of 0, or when a line was added at delivery, not loaded or refused. It is not the billed quantity."
           },
           "deliveredGrossQuantity": {
             "type": "number",
-            "nullable": true
+            "nullable": true,
+            "description": "GROSS delivered for this product. When the delivery reported only a load total, it follows the same rule as deliveredQuantity, with the gross figures compared separately, so it can be null beside a filled net. It is not the billed quantity: an invoice for such a load can bill net."
           }
         }
       },
@@ -14882,6 +14884,9 @@
           },
           "404": {
             "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "description": "A fuel surcharge change is still re-pricing one of the invoice's loads; the invoice is left as a DRAFT. Retry in a minute."
           },
           "429": {
             "$ref": "#/components/responses/RateLimited"

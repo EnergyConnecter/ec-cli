@@ -16528,7 +16528,7 @@
         ],
         "responses": {
           "200": {
-            "description": "{ asset, readings[], fills[], baseline: { galPerDay, method, source, samples }, projected: { daysToReorder, daysToLowLimit } }. Over the public API, readings[] holds at most 1,000 points: a denser window is cut into equal time slices and the last reading in each is returned. The baseline is computed from every reading.",
+            "description": "{ asset, readings[], fills[], baseline: { galPerDay, method, source, samples }, projected: { daysToReorder, daysToLowLimit }, displayProjection: { daysToReorder, daysToLowLimit, asOf, estimated } }. displayProjection counts down from today, starting at the level the tank shows (including an estimate made after a delivery), and is the one to show to people; projected starts at the last reading and is not reduced by its age. Over the public API, readings[] holds at most 1,000 points: a denser window is cut into equal time slices and the last reading in each is returned. The baseline is computed from every reading.",
             "content": {
               "application/json": {
                 "schema": {
@@ -16548,7 +16548,8 @@
                         "readings",
                         "fills",
                         "baseline",
-                        "projected"
+                        "projected",
+                        "displayProjection"
                       ],
                       "properties": {
                         "asset": {
@@ -16691,6 +16692,35 @@
                             "daysToLowLimit": {
                               "type": "number",
                               "nullable": true
+                            }
+                          }
+                        },
+                        "displayProjection": {
+                          "type": "object",
+                          "required": [
+                            "daysToReorder",
+                            "daysToLowLimit",
+                            "asOf",
+                            "estimated"
+                          ],
+                          "properties": {
+                            "daysToReorder": {
+                              "type": "number",
+                              "nullable": true
+                            },
+                            "daysToLowLimit": {
+                              "type": "number",
+                              "nullable": true
+                            },
+                            "asOf": {
+                              "type": "string",
+                              "format": "date-time",
+                              "nullable": true,
+                              "description": "When the level used was read or estimated"
+                            },
+                            "estimated": {
+                              "type": "boolean",
+                              "description": "True when the level used is an estimate made after a delivery"
                             }
                           }
                         }

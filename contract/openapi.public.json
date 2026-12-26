@@ -1471,6 +1471,11 @@
             "nullable": true,
             "description": "The recurring series this order belongs to; null on a hauler's read."
           },
+          "freightPerGallon": {
+            "type": "number",
+            "nullable": true,
+            "description": "US dollars per gallon. Prices only the lines whose rate is 0 and whose unit is a volume; other volume units convert to gallons first. A line with its own rate is priced by that rate, in its own unit. A pound or count line with rate 0 is not priced by this field. A poster or broker reads the price posted on the order, which can differ from the price agreed after an award. A company that posted a load and also hauls it reads as the poster on a GET with no `role`, and as the carrier with `role=carrier` and on delivery writes. Null means no per-gallon price is visible to you on this order. It does not mean the load is free. A broker reads null on an internal bid. For a carrier, it can also be null on a contract load, on a petition that was cancelled, and when the freight price was not set by a bid award, for example one entered or changed by hand, even by the carrier. Never 0."
+          },
           "failedAttempt": {
             "type": "object",
             "required": [
@@ -1594,6 +1599,7 @@
           "status",
           "orderType",
           "pricingType",
+          "freightPerGallon",
           "urgency",
           "notes",
           "requirements",
@@ -11829,7 +11835,7 @@
         },
         "responses": {
           "201": {
-            "description": "Customer created (Company + accepted Connection)",
+            "description": "Customer created, or an existing one reused. connectionStatus is PENDING when the company must approve the connection",
             "content": {
               "application/json": {
                 "schema": {
@@ -23968,6 +23974,9 @@
           "404": {
             "$ref": "#/components/responses/NotFound"
           },
+          "409": {
+            "description": "The open bid priced a product that is no longer on the load, or it books the posted price of a load no longer priced by its lines. Withdraw it and bid again."
+          },
           "429": {
             "$ref": "#/components/responses/RateLimited"
           }
@@ -29124,7 +29133,7 @@
         },
         "responses": {
           "201": {
-            "description": "Supplier created (Company + accepted Connection)",
+            "description": "Supplier created, or an existing one reused. connectionStatus is PENDING when the company must approve the connection",
             "content": {
               "application/json": {
                 "schema": {

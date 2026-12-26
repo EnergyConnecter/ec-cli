@@ -22809,7 +22809,7 @@
         ],
         "responses": {
           "200": {
-            "description": "{ position: { latitude, longitude, recordedAt } | null, sharing: boolean | null } — sharing is the phone's own report for this load (false = the driver chose not to share; null = never reported), never inferred from missing points",
+            "description": "{ position: { latitude, longitude, recordedAt } | null, sharing: boolean | null } — sharing is the phone's own report for this load, or the driver's own switch while it is off (false = the driver chose not to share; null = never reported), never inferred from missing points",
             "content": {
               "application/json": {
                 "schema": {
@@ -22850,12 +22850,12 @@
                             }
                           },
                           "nullable": true,
-                          "description": "Rounded to 0.01 degrees, no identity. Null: no fix yet, the fix is older than 45 minutes, the load is not CONFIRMED or IN_TRANSIT, or (portal) the caller has no claim on the load."
+                          "description": "Rounded to 0.01 degrees, no identity. Null: no fix yet, the fix is older than 45 minutes, the load is not CONFIRMED or IN_TRANSIT, the driver has location sharing off, or (portal) the caller has no claim on the load. Only the current driver’s points count."
                         },
                         "sharing": {
                           "type": "boolean",
                           "nullable": true,
-                          "description": "The driver’s location-sharing choice; null until the phone reports one."
+                          "description": "The driver’s location-sharing choice for this load, or false while their own switch is off on a load CONFIRMED or IN_TRANSIT; null until the phone reports one."
                         }
                       }
                     }

@@ -19455,7 +19455,7 @@
             "$ref": "#/components/responses/NotFound"
           },
           "409": {
-            "description": "The bid cannot be awarded as it stands: the carrier must re-confirm it (BID_NEEDS_RECONFIRM), the carrier's documents on file have lapsed (CARRIER_DOCS_EXPIRED), the order is a contract order (CONTRACT_ORDER_LOCKED), the order is already assigned or was cancelled, or the bid is no longer open. Read the order and its bids again."
+            "description": "The bid cannot be awarded as it stands: the carrier must re-confirm it (BID_NEEDS_RECONFIRM), a product it priced was changed or removed from the load (BID_LINE_REMOVED: the carrier withdraws it and bids again), the carrier's documents on file have lapsed (CARRIER_DOCS_EXPIRED), the order is a contract order (CONTRACT_ORDER_LOCKED), the order is already assigned or was cancelled, or the bid is no longer open. Read the order and its bids again."
           },
           "429": {
             "$ref": "#/components/responses/RateLimited"
@@ -23975,7 +23975,7 @@
             "$ref": "#/components/responses/NotFound"
           },
           "409": {
-            "description": "The open bid priced a product that is no longer on the load, or it books the posted price of a load no longer priced by its lines. Withdraw it and bid again."
+            "description": "The open bid priced a product that is no longer on the load (BID_LINE_REMOVED), or it books the posted price of a load no longer priced by its lines. Withdraw it and bid again."
           },
           "429": {
             "$ref": "#/components/responses/RateLimited"

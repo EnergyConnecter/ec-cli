@@ -3088,7 +3088,7 @@
       },
       "UpdateOrderRequest": {
         "type": "object",
-        "description": "Partial update — all CreateOrderRequest fields, each optional. The poster can edit an order until it is finished: DRAFT, POSTED, BIDDING, ASSIGNED, CONFIRMED, IN_TRANSIT and PETITIONED; any later status returns 400. `lines`, when sent, replaces every line on the order, so send all of them, in order. Changing a line's product, quantity or rate, or the delivery date or window, asks a carrier that has bid on or accepted the load to re-confirm.",
+        "description": "Partial update — all CreateOrderRequest fields, each optional. The poster can edit an order until it is finished: DRAFT, POSTED, BIDDING, ASSIGNED, CONFIRMED, IN_TRANSIT and PETITIONED; any later status returns 400. `lines`, when sent, replaces every line on the order, so send all of them, in order. Changing a line's product, quantity, unit or rate, or the delivery date or window, asks a carrier that has bid on or accepted the load to re-confirm.",
         "properties": {
           "locationId": {
             "type": "string",

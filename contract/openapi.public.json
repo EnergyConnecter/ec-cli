@@ -23813,7 +23813,7 @@
           "Orders"
         ],
         "summary": "Publish order (DRAFT → POSTED) — an internal bid goes to its invited carriers (BIDDING), a carrier-addressed or broker-addressed order is an offer (ASSIGNED), the rest post to the load board",
-        "description": "An internal_bid goes to its invited carriers (BIDDING), never to the load board, and is a 400 \"An internal bid needs at least one invited carrier\" when it has none. Invited carriers receive a bid-request email. Publishing a draft saved in the portal also emails the invitees stored on it.",
+        "description": "An internal_bid goes to its invited carriers (BIDDING), never to the load board, and is a 400 \"An internal bid needs at least one invited carrier\" when it has none. Invited carriers receive a bid-request email. Publishing a draft saved in the portal also emails the invitees stored on it. A fixed-price load measured only by weight or count, with a per-gallon price and a freight total of $0 or less, is a 400 PER_GALLON_PRICE_NEEDS_VOLUME: change the unit or add a flat fee, then publish it again. A line rate, a per-mile price or another charge that leaves the total above $0 still publishes; bid loads, internal bids, contract loads and dry runs are not checked.",
         "parameters": [
           {
             "name": "id",

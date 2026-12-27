@@ -18580,7 +18580,7 @@
           "Orders"
         ],
         "summary": "Assign a DRAFT/POSTED/CANCELLED order directly to one connected carrier (Poster)",
-        "description": "Offers the load to the carrier, who must accept (ASSIGNED); use it to offer a load to another carrier after a decline. Your own org's trucks are CONFIRMED at once. Waterfall assignment is not part of the public API. Over the public API the key creator's email must be verified.",
+        "description": "Offers the load to the carrier, who must accept (ASSIGNED); use it to offer a load to another carrier after a decline. Your own org's trucks are CONFIRMED at once. Waterfall assignment is not part of the public API. Over the public API the key creator's email must be verified. A cancelled load that a carrier requested (`isPetition`) answers 400 whatever `carrierId` is sent: create a new order instead.",
         "parameters": [
           {
             "name": "id",

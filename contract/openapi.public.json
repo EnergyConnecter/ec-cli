@@ -11835,7 +11835,7 @@
         },
         "responses": {
           "201": {
-            "description": "Customer created, or an existing one reused. connectionStatus is PENDING when the company must approve the connection",
+            "description": "Customer created, or an existing one reused. A name matching a company your company created reuses it. If it need not approve, its link becomes ACCEPTED. If it must approve, a new link, your own declined request or a company you disconnected is sent as a request (PENDING); any other existing link keeps its status. A branch re-adding a company its parent is still connected to may also send a request. Only ACCEPTED means connected.",
             "content": {
               "application/json": {
                 "schema": {
@@ -11857,6 +11857,9 @@
           },
           "401": {
             "$ref": "#/components/responses/Unauthorized"
+          },
+          "409": {
+            "description": "Another company in your organization is already connected with this company, or has a request pending"
           },
           "429": {
             "$ref": "#/components/responses/RateLimited"
@@ -29133,7 +29136,7 @@
         },
         "responses": {
           "201": {
-            "description": "Supplier created, or an existing one reused. connectionStatus is PENDING when the company must approve the connection",
+            "description": "Supplier created, or an existing one reused. A name matching a company your company created reuses it. If it need not approve, its link becomes ACCEPTED. If it must approve, a new link, your own declined request or a company you disconnected is sent as a request (PENDING); any other existing link keeps its status. A branch re-adding a company its parent is still connected to may also send a request. Only ACCEPTED means connected.",
             "content": {
               "application/json": {
                 "schema": {
@@ -29155,6 +29158,9 @@
           },
           "401": {
             "$ref": "#/components/responses/Unauthorized"
+          },
+          "409": {
+            "description": "Another company in your organization is already connected with this company, or has a request pending"
           },
           "429": {
             "$ref": "#/components/responses/RateLimited"

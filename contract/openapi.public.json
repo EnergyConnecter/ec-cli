@@ -76,6 +76,17 @@
               "dry_run"
             ]
           },
+          "haulStageDetail": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "accepted",
+              "dispatched",
+              "loading",
+              null
+            ],
+            "description": "The step of an accepted load that is not loaded yet: accepted, dispatched (a driver is assigned) or loading (at the pickup). Null before the load is accepted, and from loaded on, where phase says it."
+          },
           "distributor": {
             "type": "object",
             "properties": {
@@ -722,7 +733,7 @@
           "proposedChanges": {
             "type": "object",
             "nullable": true,
-            "description": "The allowlisted invoice fields this amendment proposes"
+            "description": "The allowlisted invoice fields this amendment proposes. On a line item, `gallons` is a quantity in `unitCode`; a missing `unitCode` means the proposal did not state a unit. On approval an existing line with the same product keeps its own unit, which the invoice's line shows as `unitCode`. `unitCode` is read-only: a create request drops it."
           },
           "proposeNotes": {
             "type": "string",
@@ -3088,7 +3099,7 @@
       },
       "UpdateOrderRequest": {
         "type": "object",
-        "description": "Partial update — all CreateOrderRequest fields, each optional. The poster can edit an order until it is finished: DRAFT, POSTED, BIDDING, ASSIGNED, CONFIRMED, IN_TRANSIT and PETITIONED; any later status returns 400. `lines`, when sent, replaces every line on the order, so send all of them, in order. Changing a line's product, quantity, unit or rate, or the delivery date or window, asks a carrier that has bid on or accepted the load to re-confirm.",
+        "description": "Partial update — all CreateOrderRequest fields, each optional. The poster can edit an order until it is finished: DRAFT, POSTED, BIDDING, ASSIGNED, CONFIRMED, IN_TRANSIT and PETITIONED; any later status returns 400. `lines`, when sent, replaces every ordered line: send those in order, not one with `addedAtDelivery: true`. Changing a line's product, quantity, unit or rate, or the delivery date or window, asks a carrier that has bid on or accepted the load to re-confirm.",
         "properties": {
           "locationId": {
             "type": "string",
@@ -17256,7 +17267,7 @@
                           "properties": {
                             "warnings": {
                               "type": "array",
-                              "description": "Line-unit notes; [] when there is none. The order is saved as sent.",
+                              "description": "Line notes; [] when there is none. The order is saved as sent, except a DRIVER_ADDED_LINE_KEPT line (PUT only): the driver added it, it stays on the order, and it is not saved again as an ordered line.",
                               "items": {
                                 "type": "object",
                                 "required": [
@@ -17271,7 +17282,8 @@
                                       "LINE_UNIT_DIFFERS_FROM_TANK",
                                       "LINE_TANK_UNITS_DIFFER",
                                       "LINE_UNIT_DEFAULTED_FROM_TANK",
-                                      "LINE_UNIT_DEFAULTED_FROM_HQ_CATALOG"
+                                      "LINE_UNIT_DEFAULTED_FROM_HQ_CATALOG",
+                                      "DRIVER_ADDED_LINE_KEPT"
                                     ]
                                   },
                                   "field": {
@@ -18307,7 +18319,7 @@
           "Orders"
         ],
         "summary": "Update order",
-        "description": "On a non-draft order, a new carrierCompanyId sends no new offer. POSTED or BIDDING: it is saved, but that carrier cannot accept. ASSIGNED: that carrier takes over the pending offer and can accept it. CONFIRMED or IN_TRANSIT: that carrier is put on the committed load with no acceptance step (409 once a driver has loaded). To offer a POSTED or CANCELLED order, assign it (POST /orders/{id}/assign on the public API, assign-direct in the portal).",
+        "description": "On a non-draft order, a new carrierCompanyId sends no new offer. POSTED or BIDDING: it is saved, but that carrier cannot accept. ASSIGNED: that carrier takes over the pending offer and can accept it. CONFIRMED or IN_TRANSIT: that carrier is put on the committed load with no acceptance step (409 once a driver has loaded). To offer a POSTED or CANCELLED order, assign it (POST /orders/{id}/assign on the public API, assign-direct in the portal). A line with addedAtDelivery: true was added by the driver and stays on the order, so leave it out of lines. Sent back by its id with the same product and quantity 1, it is ignored (warning DRIVER_ADDED_LINE_KEPT). With another product or quantity the request answers 400 DRIVER_ADDED_LINE_LOCKED, and with no ordered line left after an ignored one it answers 400 ORDER_NEEDS_ORDERED_LINE; both carry error.details.field, and nothing is saved.",
         "parameters": [
           {
             "name": "id",
@@ -18343,7 +18355,7 @@
         },
         "responses": {
           "200": {
-            "description": "Updated order. data.warnings lists each sent line whose unitCode differs from its tanks' unit (LINE_UNIT_DIFFERS_FROM_TANK), whose tanks are in different units (LINE_TANK_UNITS_DIFFER), whose omitted unitCode took the tanks' unit instead of the product default (LINE_UNIT_DEFAULTED_FROM_TANK), or whose omitted unitCode took the unit of the same product in the HQ's catalog because the company has no products of its own (LINE_UNIT_DEFAULTED_FROM_HQ_CATALOG), with field and message: the order is saved as sent. [] when there is none.",
+            "description": "Updated order. data.warnings lists each sent line whose unitCode differs from its tanks' unit (LINE_UNIT_DIFFERS_FROM_TANK), whose tanks are in different units (LINE_TANK_UNITS_DIFFER), whose omitted unitCode took the tanks' unit instead of the product default (LINE_UNIT_DEFAULTED_FROM_TANK), or whose omitted unitCode took the unit of the same product in the HQ's catalog because the company has no products of its own (LINE_UNIT_DEFAULTED_FROM_HQ_CATALOG), or which sends back a driver-added line with its product and quantity 1 (DRIVER_ADDED_LINE_KEPT), with field and message. The order is saved as sent, except a DRIVER_ADDED_LINE_KEPT line: it is not saved again, and the driver-added line stays as it was. [] when there is none.",
             "content": {
               "application/json": {
                 "schema": {
@@ -18362,7 +18374,7 @@
                           "properties": {
                             "warnings": {
                               "type": "array",
-                              "description": "Line-unit notes; [] when there is none. The order is saved as sent.",
+                              "description": "Line notes; [] when there is none. The order is saved as sent, except a DRIVER_ADDED_LINE_KEPT line (PUT only): the driver added it, it stays on the order, and it is not saved again as an ordered line.",
                               "items": {
                                 "type": "object",
                                 "required": [
@@ -18377,7 +18389,8 @@
                                       "LINE_UNIT_DIFFERS_FROM_TANK",
                                       "LINE_TANK_UNITS_DIFFER",
                                       "LINE_UNIT_DEFAULTED_FROM_TANK",
-                                      "LINE_UNIT_DEFAULTED_FROM_HQ_CATALOG"
+                                      "LINE_UNIT_DEFAULTED_FROM_HQ_CATALOG",
+                                      "DRIVER_ADDED_LINE_KEPT"
                                     ]
                                   },
                                   "field": {

@@ -2051,11 +2051,8 @@
           },
           "unitCode": {
             "type": "string",
-            "enum": [
-              "gal",
-              "liter",
-              "bbl"
-            ]
+            "maxLength": 24,
+            "description": "A catalog unit code (gal, liter, bbl, lb, each, case, ...)."
           }
         }
       },
@@ -2272,22 +2269,15 @@
           },
           "unitCode": {
             "type": "string",
-            "enum": [
-              "gal",
-              "liter",
-              "bbl"
-            ],
-            "default": "gal"
+            "maxLength": 24,
+            "default": "gal",
+            "description": "A catalog unit code (gal, liter, bbl, lb, each, case, ...)."
           },
           "unit": {
             "type": "string",
-            "enum": [
-              "gal",
-              "liter",
-              "bbl"
-            ],
+            "maxLength": 24,
             "default": "gal",
-            "description": "Legacy alias for `unitCode`."
+            "description": "Legacy alias for `unitCode`. A catalog unit code (gal, liter, bbl, lb, each, case, ...)."
           },
           "loadingNumber": {
             "type": "string",

@@ -326,7 +326,17 @@
                 "invoice.disputed",
                 "connection.updated",
                 "terminal_access.updated",
-                "pricing.updated"
+                "pricing.updated",
+                "service_order.created",
+                "service_order.assigned",
+                "service_order.quoted",
+                "service_order.awarded",
+                "service_order.accepted",
+                "service_order.declined",
+                "service_order.scheduled",
+                "service_order.started",
+                "service_order.completed",
+                "service_order.cancelled"
               ]
             }
           },
@@ -420,7 +430,7 @@
       },
       "WebhookEventEnvelope": {
         "type": "object",
-        "description": "The body of every outbound webhook delivery. The request also carries the headers X-EC-Event-Id, X-EC-Delivery-Id, X-EC-Timestamp (unix seconds) and X-EC-Signature: v1=hex(HMAC_SHA256(secret, `${X-EC-Timestamp}.${rawBody}`)). For 24 hours after a secret rotation it also carries X-EC-Signature-Previous, the same signature under the retired secret, so accept either while you switch. The body contains identifiers only. It never contains the entity. Fetch the entity through the public API, which applies every mask and tier rule. Answer 2xx in 10 seconds. Delivery is at-least-once, so deduplicate on `id`. A retry and a replay send the same `id`. Do not depend on the order of the keys in `data`.",
+        "description": "The body of every outbound webhook delivery. The request also carries the headers X-EC-Event-Id, X-EC-Delivery-Id, X-EC-Timestamp (unix seconds) and X-EC-Signature: v1=hex(HMAC_SHA256(secret, `${X-EC-Timestamp}.${rawBody}`)). For 24 hours after a secret rotation it also carries X-EC-Signature-Previous, the same signature under the retired secret, so accept either while you switch. The body contains identifiers only. It never contains the entity. Fetch the entity through the public API, which applies every mask and tier rule. Service orders have no public read endpoint yet, so act on the ids and status in a `service_order.*` body. Answer 2xx in 10 seconds. Delivery is at-least-once, so deduplicate on `id`. A retry and a replay send the same `id`. Do not depend on the order of the keys in `data`.",
         "required": [
           "id",
           "type",
@@ -454,7 +464,17 @@
               "invoice.disputed",
               "connection.updated",
               "terminal_access.updated",
-              "pricing.updated"
+              "pricing.updated",
+              "service_order.created",
+              "service_order.assigned",
+              "service_order.quoted",
+              "service_order.awarded",
+              "service_order.accepted",
+              "service_order.declined",
+              "service_order.scheduled",
+              "service_order.started",
+              "service_order.completed",
+              "service_order.cancelled"
             ],
             "description": "The event type you subscribed to."
           },
@@ -489,6 +509,12 @@
               },
               {
                 "$ref": "#/components/schemas/WebhookEventDataPricing"
+              },
+              {
+                "$ref": "#/components/schemas/WebhookEventDataServiceOrder"
+              },
+              {
+                "$ref": "#/components/schemas/WebhookEventDataServiceOrderBid"
               }
             ]
           }
@@ -512,7 +538,17 @@
           "invoice.disputed": "WebhookEventDataInvoiceStatus",
           "connection.updated": "WebhookEventDataConnection",
           "terminal_access.updated": "WebhookEventDataTerminalAccess",
-          "pricing.updated": "WebhookEventDataPricing"
+          "pricing.updated": "WebhookEventDataPricing",
+          "service_order.created": "WebhookEventDataServiceOrder",
+          "service_order.assigned": "WebhookEventDataServiceOrder",
+          "service_order.quoted": "WebhookEventDataServiceOrderBid",
+          "service_order.awarded": "WebhookEventDataServiceOrderBid",
+          "service_order.accepted": "WebhookEventDataServiceOrder",
+          "service_order.declined": "WebhookEventDataServiceOrder",
+          "service_order.scheduled": "WebhookEventDataServiceOrder",
+          "service_order.started": "WebhookEventDataServiceOrder",
+          "service_order.completed": "WebhookEventDataServiceOrder",
+          "service_order.cancelled": "WebhookEventDataServiceOrder"
         }
       },
       "WebhookEventDataOrderStatus": {
@@ -655,6 +691,61 @@
               "deactivated"
             ],
             "description": "What happened to the terminal. A deactivated terminal stays readable by id with isActive false."
+          }
+        }
+      },
+      "WebhookEventDataServiceOrder": {
+        "type": "object",
+        "description": "Body of the `service_order.*` events that carry no quote. A service order is a request for a service, not a load, so it never sends an `order.*` event. The company that posted the request gets every event. `service_order.created` also goes to the invited providers, or to every connected carrier when the request is open to all. `service_order.cancelled` also goes to the assigned provider or, before one is assigned, to the invited providers and those with an open quote. `service_order.declined` also goes to the provider that declined, and the other events to the provider that holds the job. `service_order.scheduled` is sent again when the provider changes the arrival time.",
+        "required": [
+          "serviceOrderId",
+          "status"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "serviceOrderId": {
+            "type": "string",
+            "description": "The service order that changed."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "OPEN",
+              "ASSIGNED",
+              "SCHEDULED",
+              "IN_PROGRESS",
+              "COMPLETED",
+              "CANCELLED"
+            ],
+            "description": "The service order status after the change. `service_order.accepted` reports ASSIGNED; `service_order.declined` reports OPEN."
+          }
+        }
+      },
+      "WebhookEventDataServiceOrderBid": {
+        "type": "object",
+        "description": "Body of `service_order.quoted` (sent to the company that posted the request only) and `service_order.awarded` (sent to that company and the winning provider). A provider that changes its quote sends `service_order.quoted` again with the same `bidId`, so do not deduplicate on `bidId`. The amount stays off the wire. A provider whose quote was not chosen gets no event.",
+        "required": [
+          "serviceOrderId",
+          "status",
+          "bidId"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "serviceOrderId": {
+            "type": "string",
+            "description": "The service order the quote belongs to."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "OPEN",
+              "ASSIGNED"
+            ],
+            "description": "OPEN for `service_order.quoted`, ASSIGNED for `service_order.awarded`."
+          },
+          "bidId": {
+            "type": "string",
+            "description": "The quote this event reports."
           }
         }
       },
@@ -30877,7 +30968,7 @@
                   "events": {
                     "description": "The event types to deliver. See WebhookEventEnvelope for the body of each type.",
                     "minItems": 1,
-                    "maxItems": 19,
+                    "maxItems": 29,
                     "type": "array",
                     "items": {
                       "type": "string",
@@ -30900,7 +30991,17 @@
                         "invoice.disputed",
                         "connection.updated",
                         "terminal_access.updated",
-                        "pricing.updated"
+                        "pricing.updated",
+                        "service_order.created",
+                        "service_order.assigned",
+                        "service_order.quoted",
+                        "service_order.awarded",
+                        "service_order.accepted",
+                        "service_order.declined",
+                        "service_order.scheduled",
+                        "service_order.started",
+                        "service_order.completed",
+                        "service_order.cancelled"
                       ]
                     }
                   },
@@ -31075,7 +31176,7 @@
                   },
                   "events": {
                     "minItems": 1,
-                    "maxItems": 19,
+                    "maxItems": 29,
                     "type": "array",
                     "items": {
                       "type": "string",
@@ -31098,7 +31199,17 @@
                         "invoice.disputed",
                         "connection.updated",
                         "terminal_access.updated",
-                        "pricing.updated"
+                        "pricing.updated",
+                        "service_order.created",
+                        "service_order.assigned",
+                        "service_order.quoted",
+                        "service_order.awarded",
+                        "service_order.accepted",
+                        "service_order.declined",
+                        "service_order.scheduled",
+                        "service_order.started",
+                        "service_order.completed",
+                        "service_order.cancelled"
                       ]
                     }
                   },

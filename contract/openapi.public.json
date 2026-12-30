@@ -430,7 +430,7 @@
       },
       "WebhookEventEnvelope": {
         "type": "object",
-        "description": "The body of every outbound webhook delivery. The request also carries the headers X-EC-Event-Id, X-EC-Delivery-Id, X-EC-Timestamp (unix seconds) and X-EC-Signature: v1=hex(HMAC_SHA256(secret, `${X-EC-Timestamp}.${rawBody}`)). For 24 hours after a secret rotation it also carries X-EC-Signature-Previous, the same signature under the retired secret, so accept either while you switch. The body contains identifiers only. It never contains the entity. Fetch the entity through the public API, which applies every mask and tier rule. Service orders have no public read endpoint yet, so act on the ids and status in a `service_order.*` body. Answer 2xx in 10 seconds. Delivery is at-least-once, so deduplicate on `id`. A retry and a replay send the same `id`. Do not depend on the order of the keys in `data`.",
+        "description": "The body of every outbound webhook delivery. The request also carries the headers X-EC-Event-Id, X-EC-Delivery-Id, X-EC-Timestamp (unix seconds) and X-EC-Signature: v1=hex(HMAC_SHA256(secret, `${X-EC-Timestamp}.${rawBody}`)). For 24 hours after a secret rotation it also carries X-EC-Signature-Previous, the same signature under the retired secret, so accept either while you switch. The body contains identifiers only. It never contains the entity. Fetch the entity through the public API, which applies every mask and tier rule. Answer 2xx in 10 seconds. Delivery is at-least-once, so deduplicate on `id`. A retry and a replay send the same `id`. Do not depend on the order of the keys in `data`.",
         "required": [
           "id",
           "type",
@@ -2702,7 +2702,7 @@
             "type": "string",
             "maxLength": 160,
             "nullable": true,
-            "description": "End-customer / site name. Returned on reads of the orders your key posted; masked on carrier/broker-facing reads (see Order.destinationName)."
+            "description": "End-customer / site name. Returned on reads of the orders your key posted; masked on carrier/broker-facing reads (see Order.destinationName). When it is empty and deliveryConnectionId is sent, the customer’s company name is saved."
           },
           "destinationStreet": {
             "type": "string",
@@ -28648,6 +28648,1354 @@
           }
         ],
         "x-public": true
+      }
+    },
+    "/service-orders": {
+      "get": {
+        "tags": [
+          "Service Orders"
+        ],
+        "summary": "List the service requests your company posted",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "OPEN",
+                "ASSIGNED",
+                "SCHEDULED",
+                "IN_PROGRESS",
+                "COMPLETED",
+                "CANCELLED"
+              ]
+            },
+            "description": "One of: OPEN, ASSIGNED, SCHEDULED, IN_PROGRESS, COMPLETED, CANCELLED."
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "default": 1,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "schema": {
+              "default": 25,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Paginated service orders, newest first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "status",
+                          "serviceCode",
+                          "serviceName",
+                          "description",
+                          "urgency",
+                          "requestedDate",
+                          "assetRef",
+                          "assetId",
+                          "locationId",
+                          "destinationName",
+                          "addressLine",
+                          "destinationStreet",
+                          "destinationCity",
+                          "destinationState",
+                          "destinationZip",
+                          "destinationLat",
+                          "destinationLng",
+                          "terminalName",
+                          "priceCents",
+                          "poster",
+                          "provider",
+                          "assignedAt",
+                          "acceptedAt",
+                          "scheduledAt",
+                          "completedAt",
+                          "completionResult",
+                          "completionNotes",
+                          "createdAt",
+                          "updatedAt"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "OPEN",
+                              "ASSIGNED",
+                              "SCHEDULED",
+                              "IN_PROGRESS",
+                              "COMPLETED",
+                              "CANCELLED"
+                            ]
+                          },
+                          "serviceCode": {
+                            "type": "string"
+                          },
+                          "serviceName": {
+                            "type": "string"
+                          },
+                          "description": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "urgency": {
+                            "type": "string",
+                            "enum": [
+                              "routine",
+                              "urgent",
+                              "emergency"
+                            ]
+                          },
+                          "requestedDate": {
+                            "type": "string",
+                            "format": "date-time",
+                            "nullable": true
+                          },
+                          "assetRef": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "assetId": {
+                            "type": "string",
+                            "nullable": true,
+                            "description": "Your own asset. Null unless your company posted the request."
+                          },
+                          "locationId": {
+                            "type": "string",
+                            "format": "uuid",
+                            "nullable": true,
+                            "description": "Your own location. Null unless your company posted the request."
+                          },
+                          "destinationName": {
+                            "type": "string",
+                            "nullable": true,
+                            "description": "The end customer. Null for a provider until it holds the job (it accepted, or its quote was awarded)."
+                          },
+                          "addressLine": {
+                            "type": "string",
+                            "nullable": true,
+                            "description": "The job site on one line. City and state only for a provider that does not hold the job."
+                          },
+                          "destinationStreet": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "destinationCity": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "destinationState": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "destinationZip": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "destinationLat": {
+                            "type": "number",
+                            "nullable": true
+                          },
+                          "destinationLng": {
+                            "type": "number",
+                            "nullable": true
+                          },
+                          "terminalName": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "priceCents": {
+                            "type": "integer",
+                            "nullable": true,
+                            "description": "The awarded price in US cents. Null until a quote is awarded."
+                          },
+                          "poster": {
+                            "type": "object",
+                            "required": [
+                              "id",
+                              "name"
+                            ],
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid",
+                                "nullable": true
+                              },
+                              "name": {
+                                "type": "string"
+                              }
+                            },
+                            "description": "The company that posted the request. For a provider that is not connected to a customer poster and does not hold the job: id null, name \"A shipper\"."
+                          },
+                          "provider": {
+                            "type": "object",
+                            "required": [
+                              "id",
+                              "name"
+                            ],
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "name": {
+                                "type": "string"
+                              }
+                            },
+                            "nullable": true,
+                            "description": "The assigned provider. Null while the request is open."
+                          },
+                          "assignedAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "nullable": true
+                          },
+                          "acceptedAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "nullable": true,
+                            "description": "When the provider accepted. Null on an ASSIGNED job that is waiting for it."
+                          },
+                          "scheduledAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "nullable": true,
+                            "description": "The provider’s arrival time."
+                          },
+                          "completedAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "nullable": true
+                          },
+                          "completionResult": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "completionNotes": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "createdAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "updatedAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          }
+                        }
+                      }
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/PaginatedResponse/properties/meta"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "x-public": true,
+        "security": [
+          {
+            "apiKeyAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "operationId": "get-service-orders",
+        "x-classification": "PUBLIC"
+      }
+    },
+    "/service-orders/board": {
+      "get": {
+        "tags": [
+          "Service Orders"
+        ],
+        "summary": "List the open service requests your company can quote (carriers only)",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "default": 1,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "schema": {
+              "default": 25,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Paginated service orders, newest first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "status",
+                          "serviceCode",
+                          "serviceName",
+                          "description",
+                          "urgency",
+                          "requestedDate",
+                          "assetRef",
+                          "assetId",
+                          "locationId",
+                          "destinationName",
+                          "addressLine",
+                          "destinationStreet",
+                          "destinationCity",
+                          "destinationState",
+                          "destinationZip",
+                          "destinationLat",
+                          "destinationLng",
+                          "terminalName",
+                          "priceCents",
+                          "poster",
+                          "provider",
+                          "assignedAt",
+                          "acceptedAt",
+                          "scheduledAt",
+                          "completedAt",
+                          "completionResult",
+                          "completionNotes",
+                          "createdAt",
+                          "updatedAt"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "OPEN",
+                              "ASSIGNED",
+                              "SCHEDULED",
+                              "IN_PROGRESS",
+                              "COMPLETED",
+                              "CANCELLED"
+                            ]
+                          },
+                          "serviceCode": {
+                            "type": "string"
+                          },
+                          "serviceName": {
+                            "type": "string"
+                          },
+                          "description": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "urgency": {
+                            "type": "string",
+                            "enum": [
+                              "routine",
+                              "urgent",
+                              "emergency"
+                            ]
+                          },
+                          "requestedDate": {
+                            "type": "string",
+                            "format": "date-time",
+                            "nullable": true
+                          },
+                          "assetRef": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "assetId": {
+                            "type": "string",
+                            "nullable": true,
+                            "description": "Your own asset. Null unless your company posted the request."
+                          },
+                          "locationId": {
+                            "type": "string",
+                            "format": "uuid",
+                            "nullable": true,
+                            "description": "Your own location. Null unless your company posted the request."
+                          },
+                          "destinationName": {
+                            "type": "string",
+                            "nullable": true,
+                            "description": "The end customer. Null for a provider until it holds the job (it accepted, or its quote was awarded)."
+                          },
+                          "addressLine": {
+                            "type": "string",
+                            "nullable": true,
+                            "description": "The job site on one line. City and state only for a provider that does not hold the job."
+                          },
+                          "destinationStreet": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "destinationCity": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "destinationState": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "destinationZip": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "destinationLat": {
+                            "type": "number",
+                            "nullable": true
+                          },
+                          "destinationLng": {
+                            "type": "number",
+                            "nullable": true
+                          },
+                          "terminalName": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "priceCents": {
+                            "type": "integer",
+                            "nullable": true,
+                            "description": "The awarded price in US cents. Null until a quote is awarded."
+                          },
+                          "poster": {
+                            "type": "object",
+                            "required": [
+                              "id",
+                              "name"
+                            ],
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid",
+                                "nullable": true
+                              },
+                              "name": {
+                                "type": "string"
+                              }
+                            },
+                            "description": "The company that posted the request. For a provider that is not connected to a customer poster and does not hold the job: id null, name \"A shipper\"."
+                          },
+                          "provider": {
+                            "type": "object",
+                            "required": [
+                              "id",
+                              "name"
+                            ],
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "name": {
+                                "type": "string"
+                              }
+                            },
+                            "nullable": true,
+                            "description": "The assigned provider. Null while the request is open."
+                          },
+                          "assignedAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "nullable": true
+                          },
+                          "acceptedAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "nullable": true,
+                            "description": "When the provider accepted. Null on an ASSIGNED job that is waiting for it."
+                          },
+                          "scheduledAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "nullable": true,
+                            "description": "The provider’s arrival time."
+                          },
+                          "completedAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "nullable": true
+                          },
+                          "completionResult": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "completionNotes": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "createdAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "updatedAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          }
+                        }
+                      }
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/PaginatedResponse/properties/meta"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "x-public": true,
+        "security": [
+          {
+            "apiKeyAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "operationId": "get-service-orders-board",
+        "x-classification": "PUBLIC"
+      }
+    },
+    "/service-orders/my-jobs": {
+      "get": {
+        "tags": [
+          "Service Orders"
+        ],
+        "summary": "List the service jobs assigned to your company (carriers only)",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "OPEN",
+                "ASSIGNED",
+                "SCHEDULED",
+                "IN_PROGRESS",
+                "COMPLETED",
+                "CANCELLED"
+              ]
+            },
+            "description": "One of: OPEN, ASSIGNED, SCHEDULED, IN_PROGRESS, COMPLETED, CANCELLED."
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "default": 1,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "schema": {
+              "default": 25,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Paginated service orders, newest first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "status",
+                          "serviceCode",
+                          "serviceName",
+                          "description",
+                          "urgency",
+                          "requestedDate",
+                          "assetRef",
+                          "assetId",
+                          "locationId",
+                          "destinationName",
+                          "addressLine",
+                          "destinationStreet",
+                          "destinationCity",
+                          "destinationState",
+                          "destinationZip",
+                          "destinationLat",
+                          "destinationLng",
+                          "terminalName",
+                          "priceCents",
+                          "poster",
+                          "provider",
+                          "assignedAt",
+                          "acceptedAt",
+                          "scheduledAt",
+                          "completedAt",
+                          "completionResult",
+                          "completionNotes",
+                          "createdAt",
+                          "updatedAt"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "OPEN",
+                              "ASSIGNED",
+                              "SCHEDULED",
+                              "IN_PROGRESS",
+                              "COMPLETED",
+                              "CANCELLED"
+                            ]
+                          },
+                          "serviceCode": {
+                            "type": "string"
+                          },
+                          "serviceName": {
+                            "type": "string"
+                          },
+                          "description": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "urgency": {
+                            "type": "string",
+                            "enum": [
+                              "routine",
+                              "urgent",
+                              "emergency"
+                            ]
+                          },
+                          "requestedDate": {
+                            "type": "string",
+                            "format": "date-time",
+                            "nullable": true
+                          },
+                          "assetRef": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "assetId": {
+                            "type": "string",
+                            "nullable": true,
+                            "description": "Your own asset. Null unless your company posted the request."
+                          },
+                          "locationId": {
+                            "type": "string",
+                            "format": "uuid",
+                            "nullable": true,
+                            "description": "Your own location. Null unless your company posted the request."
+                          },
+                          "destinationName": {
+                            "type": "string",
+                            "nullable": true,
+                            "description": "The end customer. Null for a provider until it holds the job (it accepted, or its quote was awarded)."
+                          },
+                          "addressLine": {
+                            "type": "string",
+                            "nullable": true,
+                            "description": "The job site on one line. City and state only for a provider that does not hold the job."
+                          },
+                          "destinationStreet": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "destinationCity": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "destinationState": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "destinationZip": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "destinationLat": {
+                            "type": "number",
+                            "nullable": true
+                          },
+                          "destinationLng": {
+                            "type": "number",
+                            "nullable": true
+                          },
+                          "terminalName": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "priceCents": {
+                            "type": "integer",
+                            "nullable": true,
+                            "description": "The awarded price in US cents. Null until a quote is awarded."
+                          },
+                          "poster": {
+                            "type": "object",
+                            "required": [
+                              "id",
+                              "name"
+                            ],
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid",
+                                "nullable": true
+                              },
+                              "name": {
+                                "type": "string"
+                              }
+                            },
+                            "description": "The company that posted the request. For a provider that is not connected to a customer poster and does not hold the job: id null, name \"A shipper\"."
+                          },
+                          "provider": {
+                            "type": "object",
+                            "required": [
+                              "id",
+                              "name"
+                            ],
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "name": {
+                                "type": "string"
+                              }
+                            },
+                            "nullable": true,
+                            "description": "The assigned provider. Null while the request is open."
+                          },
+                          "assignedAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "nullable": true
+                          },
+                          "acceptedAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "nullable": true,
+                            "description": "When the provider accepted. Null on an ASSIGNED job that is waiting for it."
+                          },
+                          "scheduledAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "nullable": true,
+                            "description": "The provider’s arrival time."
+                          },
+                          "completedAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "nullable": true
+                          },
+                          "completionResult": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "completionNotes": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "createdAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "updatedAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          }
+                        }
+                      }
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/PaginatedResponse/properties/meta"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "x-public": true,
+        "security": [
+          {
+            "apiKeyAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "operationId": "get-service-orders-my-jobs",
+        "x-classification": "PUBLIC"
+      }
+    },
+    "/service-orders/{id}": {
+      "get": {
+        "tags": [
+          "Service Orders"
+        ],
+        "summary": "Get one service request with its status history",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The service request. Quotes are on /service-orders/{id}/bids.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "id",
+                        "status",
+                        "serviceCode",
+                        "serviceName",
+                        "description",
+                        "urgency",
+                        "requestedDate",
+                        "assetRef",
+                        "assetId",
+                        "locationId",
+                        "destinationName",
+                        "addressLine",
+                        "destinationStreet",
+                        "destinationCity",
+                        "destinationState",
+                        "destinationZip",
+                        "destinationLat",
+                        "destinationLng",
+                        "terminalName",
+                        "priceCents",
+                        "poster",
+                        "provider",
+                        "assignedAt",
+                        "acceptedAt",
+                        "scheduledAt",
+                        "completedAt",
+                        "completionResult",
+                        "completionNotes",
+                        "createdAt",
+                        "updatedAt",
+                        "statusHistory"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "OPEN",
+                            "ASSIGNED",
+                            "SCHEDULED",
+                            "IN_PROGRESS",
+                            "COMPLETED",
+                            "CANCELLED"
+                          ]
+                        },
+                        "serviceCode": {
+                          "type": "string"
+                        },
+                        "serviceName": {
+                          "type": "string"
+                        },
+                        "description": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "urgency": {
+                          "type": "string",
+                          "enum": [
+                            "routine",
+                            "urgent",
+                            "emergency"
+                          ]
+                        },
+                        "requestedDate": {
+                          "type": "string",
+                          "format": "date-time",
+                          "nullable": true
+                        },
+                        "assetRef": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "assetId": {
+                          "type": "string",
+                          "nullable": true,
+                          "description": "Your own asset. Null unless your company posted the request."
+                        },
+                        "locationId": {
+                          "type": "string",
+                          "format": "uuid",
+                          "nullable": true,
+                          "description": "Your own location. Null unless your company posted the request."
+                        },
+                        "destinationName": {
+                          "type": "string",
+                          "nullable": true,
+                          "description": "The end customer. Null for a provider until it holds the job (it accepted, or its quote was awarded)."
+                        },
+                        "addressLine": {
+                          "type": "string",
+                          "nullable": true,
+                          "description": "The job site on one line. City and state only for a provider that does not hold the job."
+                        },
+                        "destinationStreet": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "destinationCity": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "destinationState": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "destinationZip": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "destinationLat": {
+                          "type": "number",
+                          "nullable": true
+                        },
+                        "destinationLng": {
+                          "type": "number",
+                          "nullable": true
+                        },
+                        "terminalName": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "priceCents": {
+                          "type": "integer",
+                          "nullable": true,
+                          "description": "The awarded price in US cents. Null until a quote is awarded."
+                        },
+                        "poster": {
+                          "type": "object",
+                          "required": [
+                            "id",
+                            "name"
+                          ],
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid",
+                              "nullable": true
+                            },
+                            "name": {
+                              "type": "string"
+                            }
+                          },
+                          "description": "The company that posted the request. For a provider that is not connected to a customer poster and does not hold the job: id null, name \"A shipper\"."
+                        },
+                        "provider": {
+                          "type": "object",
+                          "required": [
+                            "id",
+                            "name"
+                          ],
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid"
+                            },
+                            "name": {
+                              "type": "string"
+                            }
+                          },
+                          "nullable": true,
+                          "description": "The assigned provider. Null while the request is open."
+                        },
+                        "assignedAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "nullable": true
+                        },
+                        "acceptedAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "nullable": true,
+                          "description": "When the provider accepted. Null on an ASSIGNED job that is waiting for it."
+                        },
+                        "scheduledAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "nullable": true,
+                          "description": "The provider’s arrival time."
+                        },
+                        "completedAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "nullable": true
+                        },
+                        "completionResult": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "completionNotes": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "createdAt": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "updatedAt": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "statusHistory": {
+                          "type": "array",
+                          "description": "Oldest first.",
+                          "items": {
+                            "type": "object",
+                            "required": [
+                              "fromStatus",
+                              "toStatus",
+                              "note",
+                              "createdAt"
+                            ],
+                            "properties": {
+                              "fromStatus": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "toStatus": {
+                                "type": "string"
+                              },
+                              "note": {
+                                "type": "string",
+                                "nullable": true,
+                                "description": "Null unless your company posted the request."
+                              },
+                              "createdAt": {
+                                "type": "string",
+                                "format": "date-time"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "x-public": true,
+        "security": [
+          {
+            "apiKeyAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "operationId": "get-service-orders-id",
+        "x-classification": "PUBLIC"
+      }
+    },
+    "/service-orders/{id}/bids": {
+      "get": {
+        "tags": [
+          "Service Orders"
+        ],
+        "summary": "Quotes on a service request (public API only): the poster gets every quote, a provider only its own, cheapest first",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "default": 1,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "schema": {
+              "default": 25,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The quotes the calling company may see",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "provider",
+                          "amountCents",
+                          "message",
+                          "status",
+                          "createdAt"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "provider": {
+                            "type": "object",
+                            "required": [
+                              "id",
+                              "name"
+                            ],
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "name": {
+                                "type": "string"
+                              }
+                            }
+                          },
+                          "amountCents": {
+                            "type": "integer",
+                            "description": "US cents."
+                          },
+                          "message": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "PENDING",
+                              "WON",
+                              "LOST",
+                              "WITHDRAWN"
+                            ]
+                          },
+                          "createdAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          }
+                        }
+                      }
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/PaginatedResponse/properties/meta"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "x-public": true,
+        "security": [
+          {
+            "apiKeyAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "operationId": "get-service-orders-id-bids",
+        "x-classification": "PUBLIC"
       }
     },
     "/supplier-terminals": {

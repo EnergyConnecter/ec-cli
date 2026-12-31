@@ -346,6 +346,7 @@
                 "invoice.created",
                 "invoice.voided",
                 "invoice.disputed",
+                "invoice.reopened",
                 "connection.updated",
                 "terminal_access.updated",
                 "pricing.updated",
@@ -484,6 +485,7 @@
               "invoice.created",
               "invoice.voided",
               "invoice.disputed",
+              "invoice.reopened",
               "connection.updated",
               "terminal_access.updated",
               "pricing.updated",
@@ -558,6 +560,7 @@
           "invoice.created": "WebhookEventDataInvoiceStatus",
           "invoice.voided": "WebhookEventDataInvoiceStatus",
           "invoice.disputed": "WebhookEventDataInvoiceStatus",
+          "invoice.reopened": "WebhookEventDataInvoiceStatus",
           "connection.updated": "WebhookEventDataConnection",
           "terminal_access.updated": "WebhookEventDataTerminalAccess",
           "pricing.updated": "WebhookEventDataPricing",
@@ -613,7 +616,7 @@
       },
       "WebhookEventDataInvoiceStatus": {
         "type": "object",
-        "description": "Body of `invoice.created`, `invoice.issued`, `invoice.paid`, `invoice.voided` and `invoice.disputed`. The status is DRAFT or OUTSTANDING for `invoice.created` (an uploaded invoice is born OUTSTANDING), OUTSTANDING for `invoice.issued`, PAID for `invoice.paid`, VOID for `invoice.voided` and DISPUTED for `invoice.disputed`. `invoice.created` goes to the issuer only; the payer hears on `invoice.issued`. The dispute reason stays off the wire. Read it from the API.",
+        "description": "Body of `invoice.created`, `invoice.issued`, `invoice.paid`, `invoice.voided`, `invoice.disputed` and `invoice.reopened`. The status is DRAFT or OUTSTANDING for `invoice.created` (an uploaded invoice is born OUTSTANDING), OUTSTANDING for `invoice.issued`, PAID for `invoice.paid`, VOID for `invoice.voided`, DISPUTED for `invoice.disputed`, and OUTSTANDING or DISPUTED for `invoice.reopened` (the issuer undid its mark-paid). `invoice.created` goes to the issuer only; the payer hears on `invoice.issued`. The dispute reason stays off the wire. Read it from the API.",
         "required": [
           "invoiceId",
           "status"
@@ -14079,7 +14082,7 @@
           "Invoices"
         ],
         "summary": "List invoices (filterable by status)",
-        "x-store-scoped-response": "For a store-scoped customer seat the answer is always the payer view and an explicit pick-list: id, invoiceNumber, status, issuedAt, dueDate, poNumber, company, payerCompany, tax and total (only when no line is hidden), and lineItems limited to the caller’s stores, plus scopedSubtotal (the sum of those lines) and partialView (true when a line is hidden). An invoice with no visible line is a 404, except an uploaded invoice with no lines whose order (not a split load) is on one of the caller’s stores: that one is whole.",
+        "x-store-scoped-response": "For a store-scoped customer seat the answer is always the payer view and an explicit pick-list: id, orderId (present only as null, on an invoice with no order of its own, such as a consolidated one), invoiceNumber, status, issuedAt, dueDate, poNumber, company, payerCompany, tax and total (only when no line is hidden), and lineItems limited to the caller’s stores, plus scopedSubtotal (the sum of those lines) and partialView (true when a line is hidden). An invoice with no visible line is a 404, except an uploaded invoice with no lines whose order (not a split load) is on one of the caller’s stores: that one is whole.",
         "parameters": [
           {
             "name": "status",
@@ -14113,7 +14116,7 @@
           {
             "name": "orderId",
             "in": "query",
-            "description": "Filter by linked order",
+            "description": "Filter by linked order. A signed-in request also returns consolidated invoices whose lines bill the order. An API-key request matches only the invoice's own order",
             "schema": {
               "type": "string",
               "format": "uuid"
@@ -14385,7 +14388,7 @@
           "Invoices"
         ],
         "summary": "Get invoice by id",
-        "x-store-scoped-response": "For a store-scoped customer seat the answer is always the payer view and an explicit pick-list: id, invoiceNumber, status, issuedAt, dueDate, poNumber, company, payerCompany, tax and total (only when no line is hidden), and lineItems limited to the caller’s stores, plus scopedSubtotal (the sum of those lines) and partialView (true when a line is hidden). An invoice with no visible line is a 404, except an uploaded invoice with no lines whose order (not a split load) is on one of the caller’s stores: that one is whole.",
+        "x-store-scoped-response": "For a store-scoped customer seat the answer is always the payer view and an explicit pick-list: id, orderId (present only as null, on an invoice with no order of its own, such as a consolidated one), invoiceNumber, status, issuedAt, dueDate, poNumber, company, payerCompany, tax and total (only when no line is hidden), and lineItems limited to the caller’s stores, plus scopedSubtotal (the sum of those lines) and partialView (true when a line is hidden). An invoice with no visible line is a 404, except an uploaded invoice with no lines whose order (not a split load) is on one of the caller’s stores: that one is whole.",
         "security": [
           {
             "apiKeyAuth": []
@@ -26922,7 +26925,7 @@
         },
         "responses": {
           "200": {
-            "description": "{ batchId, imported, skipped, newTerminals, cardedEligible, unresolvedTerminalCodes } (portal also sends notification) — skipped counts invalid AND already-present rows (portal also sends skippedByReason { duplicate, unresolvedTerminal, missingField, invalidPrice }, which adds up to skipped). Unmapped terminal codes are auto-created (newTerminals) only when the key also holds supplier_terminals:write; otherwise their rows are skipped and the codes listed in unresolvedTerminalCodes",
+            "description": "{ batchId, imported, skipped, newTerminals, cardedEligible, unresolvedTerminalCodes } (portal also sends notification) — skipped counts invalid AND already-present rows (portal also sends skippedByReason { duplicate, unresolvedTerminal, missingField, invalidPrice, tooPrecise }, which adds up to skipped). Unmapped terminal codes are auto-created (newTerminals) only when the key also holds supplier_terminals:write; otherwise their rows are skipped and the codes listed in unresolvedTerminalCodes",
             "content": {
               "application/json": {
                 "schema": {
@@ -27012,7 +27015,8 @@
                             "duplicate",
                             "unresolvedTerminal",
                             "missingField",
-                            "invalidPrice"
+                            "invalidPrice",
+                            "tooPrecise"
                           ],
                           "properties": {
                             "duplicate": {
@@ -27025,6 +27029,9 @@
                               "type": "integer"
                             },
                             "invalidPrice": {
+                              "type": "integer"
+                            },
+                            "tooPrecise": {
                               "type": "integer"
                             }
                           }
@@ -32338,7 +32345,7 @@
                   "events": {
                     "description": "The event types to deliver. See WebhookEventEnvelope for the body of each type.",
                     "minItems": 1,
-                    "maxItems": 29,
+                    "maxItems": 30,
                     "type": "array",
                     "items": {
                       "type": "string",
@@ -32359,6 +32366,7 @@
                         "invoice.created",
                         "invoice.voided",
                         "invoice.disputed",
+                        "invoice.reopened",
                         "connection.updated",
                         "terminal_access.updated",
                         "pricing.updated",
@@ -32546,7 +32554,7 @@
                   },
                   "events": {
                     "minItems": 1,
-                    "maxItems": 29,
+                    "maxItems": 30,
                     "type": "array",
                     "items": {
                       "type": "string",
@@ -32567,6 +32575,7 @@
                         "invoice.created",
                         "invoice.voided",
                         "invoice.disputed",
+                        "invoice.reopened",
                         "connection.updated",
                         "terminal_access.updated",
                         "pricing.updated",

@@ -270,6 +270,28 @@
               }
             }
           },
+          "summaryInvoice": {
+            "type": "object",
+            "nullable": true,
+            "description": "An issued consolidated (summary) invoice billed to you with a line for this load; it may cover other loads too. status and dueDate are the whole invoice’s, not this load’s. No total: it is not this load’s charge. Null when the load is on no such invoice.",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "invoiceNumber": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string"
+              },
+              "dueDate": {
+                "type": "string",
+                "format": "date-time",
+                "nullable": true
+              }
+            }
+          },
           "pods": {
             "type": "array",
             "description": "Proof-of-delivery files (the tracking page's), once delivered. Only on GET /orders/delivered-to-me/{id} and GET /v1/public/deliveries/{id}, never on the list. On the public API each url is a bearer link: anyone holding it can read the file, and it stays valid for at least 10 and at most 15 minutes after the response. Always empty on a split load: a POD is not tied to a stop",

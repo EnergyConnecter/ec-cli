@@ -1603,6 +1603,14 @@
             "nullable": true,
             "description": "US dollars per gallon. Prices only the lines whose rate is 0 and whose unit is a volume; other volume units convert to gallons first. A line with its own rate is priced by that rate, in its own unit. A pound or count line with rate 0 is not priced by this field. A poster or broker reads the price posted on the order, which can differ from the price agreed after an award. A company that posted a load and also hauls it reads as the poster on a GET with no `role`, and as the carrier with `role=carrier` and on delivery writes. Null means no per-gallon price is visible to you on this order. It does not mean the load is free. A broker reads null on an internal bid. For a carrier, it can also be null on a contract load, on a petition that was cancelled, and when the freight price was not set by a bid award, for example one entered or changed by hand, even by the carrier. Never 0."
           },
+          "isDryRun": {
+            "type": "boolean",
+            "description": "True when a failed delivery was converted to a dry run: the fuel lines are gone and one flat fee line replaces them. Sent only to the company that posted the order and to the assigned hauler; absent on every other read."
+          },
+          "dryRunFeePending": {
+            "type": "boolean",
+            "description": "True while the assigned hauler has still to set the dry-run fee (PATCH /orders/{id}/dry-run-fee). Sent only where isDryRun is sent."
+          },
           "failedAttempt": {
             "type": "object",
             "required": [
@@ -19175,7 +19183,7 @@
                               "type": "integer",
                               "minimum": -10000,
                               "maximum": 10000,
-                              "description": "Signed cents added to the resolved basis price per unit. With `adderTiers`, this is the fallback used when no band claims the volume."
+                              "description": "Signed cents per gallon added to the resolved basis price. With `adderTiers`, this is the fallback used when no band claims the volume."
                             },
                             "terminalId": {
                               "description": "The bidder's own rack point, when it differs from the order line's terminal. Same free-text terminal key as the order line carries (NOT a master-terminal uuid). Optional; omit to price off the line's terminal.",
@@ -19207,7 +19215,7 @@
                                     "type": "integer",
                                     "minimum": -10000,
                                     "maximum": 10000,
-                                    "description": "Signed cents applied when the volume falls in this band."
+                                    "description": "Signed cents per gallon, applied when the volume falls in this band."
                                   }
                                 },
                                 "required": [
@@ -21194,6 +21202,109 @@
         }
       }
     },
+    "/orders/{id}/convert-dry-run": {
+      "post": {
+        "tags": [
+          "Orders"
+        ],
+        "summary": "Convert a failed delivery to a dry run",
+        "description": "The company that posted the load only; anyone else gets 404. Assigned, confirmed or in-transit orders; with an outside hauler the hauler must have accepted the load (409 while it is only assigned: wait, or cancel the load). **This deletes the order's fuel lines and cannot be undone.** One flat dry-run fee line replaces them, the status becomes DELIVERED and the carrier is notified. With an outside hauler assigned, send no feeAmount: the hauler sets the fee (through the API, sending one answers 400). On your own trucks feeAmount is required. Refused with a 400 once the order has an invoice. The API refuses a split load with 409.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "description": "Unique key that makes this write safe to retry. 16-200 characters of [A-Za-z0-9_-] — a UUID works. Retrying with the SAME key and the same body replays the original response (with Idempotency-Replayed: true) without re-running side effects; the record is kept 24h. Reusing a key with a DIFFERENT body returns 409 IDEMPOTENCY_KEY_CONFLICT, so use a fresh key per distinct request. Omitting it returns 400 IDEMPOTENCY_KEY_REQUIRED.",
+            "schema": {
+              "type": "string",
+              "minLength": 16,
+              "maxLength": 200,
+              "pattern": "^[A-Za-z0-9_-]{16,200}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "feeAmount": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 100000
+                  },
+                  "reason": {
+                    "nullable": true,
+                    "type": "string",
+                    "maxLength": 1000
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Order converted to dry run (DELIVERED, isDryRun: true)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Order"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "description": "The load was forwarded and the forward is live (cancel the forward first, then convert the original order), or an outside hauler has not accepted the load, or, through the API, it is a split load"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "x-public": true,
+        "security": [
+          {
+            "apiKeyAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "operationId": "post-orders-id-convert-dry-run",
+        "x-classification": "PUBLIC"
+      }
+    },
     "/orders/{id}/decline": {
       "post": {
         "tags": [
@@ -21988,7 +22099,7 @@
         "tags": [
           "Orders"
         ],
-        "summary": "Edit a submitted delivery within the 36h post-completion window. Accepts `isExtraction` to mark — or, sent as false, to un-mark — the order as a pump-out; this is the only surface that can clear the flag, since order edits close at IN_TRANSIT. Rejected on a split load.",
+        "summary": "Edit a submitted delivery within the 36h post-completion window. A field left out keeps its stored value and an explicit null clears it. Changing any quantity (gallonsDelivered, grossDelivered, assetDeliveries, added products, stop amounts or a not-loaded mark) clears the gross and the tank rows you do not send; with no quantity changed, they and the per-product figures are kept. Sending assetDeliveries or a different isExtraction always counts as a change. With assetDeliveries and no grossDelivered, the gross becomes the sum of the rows. With assetDeliveries and no stickIn or stickOut, each comes from the first row when that row has it. An empty string also clears deliveryTicket, stickIn, stickOut, receiverTitle, notes, varianceNote, spillageDetails and pumpOffProduct (arrivedAt, completedAt and receiverName store it as sent). Turning spillageOccurred or pumpOffUsed off clears that detail. Accepts `isExtraction` to mark — or, sent as false, to un-mark — the order as a pump-out; this is the only surface that can clear the flag, since order edits close at IN_TRANSIT. Rejected on a split load.",
         "parameters": [
           {
             "name": "id",
@@ -22187,7 +22298,7 @@
                     "maxLength": 2000
                   },
                   "spillageOccurred": {
-                    "default": false,
+                    "description": "Left out keeps the stored answer; false clears the spill details.",
                     "type": "boolean"
                   },
                   "spillageDetails": {
@@ -22210,7 +22321,7 @@
                     "maxLength": 24
                   },
                   "pumpOffUsed": {
-                    "default": false,
+                    "description": "Left out keeps the stored answer; false clears the pump-off details.",
                     "type": "boolean"
                   },
                   "pumpOffGallons": {
@@ -23021,6 +23132,132 @@
           }
         ],
         "operationId": "get-orders-id-driver-position",
+        "x-classification": "PUBLIC"
+      }
+    },
+    "/orders/{id}/dry-run-fee": {
+      "patch": {
+        "tags": [
+          "Orders"
+        ],
+        "summary": "Set the dry-run fee of a load you haul",
+        "description": "The assigned hauler only, on a dry run another company posted. The first amount is free; after that the fee can only be lowered, and a raise answers 409. A dry run on the poster's own trucks has no fee to set here (404). A dry run from a cancelled forwarded load that still waits for your fee is not in the default `role=carrier` order list: ask with `status=all` or `status=CANCELLED`.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "description": "Unique key that makes this write safe to retry. 16-200 characters of [A-Za-z0-9_-] — a UUID works. Retrying with the SAME key and the same body replays the original response (with Idempotency-Replayed: true) without re-running side effects; the record is kept 24h. Reusing a key with a DIFFERENT body returns 409 IDEMPOTENCY_KEY_CONFLICT, so use a fresh key per distinct request. Omitting it returns 400 IDEMPOTENCY_KEY_REQUIRED.",
+            "schema": {
+              "type": "string",
+              "minLength": 16,
+              "maxLength": 200,
+              "pattern": "^[A-Za-z0-9_-]{16,200}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "feeAmount": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 100000
+                  }
+                },
+                "required": [
+                  "feeAmount"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Fee applied. order.dry_run is published once, when the fee is first set.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "ok",
+                        "orderId",
+                        "feeAmount",
+                        "awaitingCarrier"
+                      ],
+                      "properties": {
+                        "ok": {
+                          "type": "boolean"
+                        },
+                        "orderId": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "feeAmount": {
+                          "type": "number"
+                        },
+                        "awaitingCarrier": {
+                          "type": "boolean"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "description": "Not a dry run, not assigned to this carrier, or an own-trucks dry run"
+          },
+          "409": {
+            "description": "The order is no longer delivered, a hauler-side invoice bills it, or the fee would be raised after it was set"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "x-public": true,
+        "security": [
+          {
+            "apiKeyAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "operationId": "patch-orders-id-dry-run-fee",
         "x-classification": "PUBLIC"
       }
     },

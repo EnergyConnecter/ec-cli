@@ -1801,7 +1801,7 @@
             "type": "number",
             "format": "double",
             "nullable": true,
-            "description": "NET loaded, order-level total. On an order whose lines are in more than one unit (gallons beside pounds) this is the sum of the quantities of every line, in no single unit."
+            "description": "NET loaded, summed over the ordered lines. Product added at loading (addedAtDelivery lines) is not included. With lines in more than one unit, the sum is in no single unit."
           },
           "cardInTime": {
             "type": "string",
@@ -20775,7 +20775,7 @@
         "tags": [
           "Orders"
         ],
-        "summary": "Confirm pickup — multi-BOL payload (bols[] + per-line actuals) or empty body to advance state. On /v1/public/* it auto-advances the order to IN_TRANSIT; the portal route stops at CONFIRMED (Load complete) and start-transit is a separate step. Per line, the loaded-from supplier is supplierId (directory UUID) OR supplierName (ad-hoc plain text for a supplier not on the platform) — never both. lines[] is matched by orderLineIndex, never by product name: one entry per ordered line, except a line loaded under several BOLs (a split load with one BOL per stop), which takes one entry per BOL, each with a different linkedBolIndex and the gallons on that BOL; the loaded totals of the line are the sum, and bols[].lines[] on the order read shows what each BOL carried — set loadedProduct to the product name actually loaded when it differs from (or is just your name for) the ordered one; it is stored as a substitution and shown on the order. addedLines is for product loaded BEYOND the order. A fuel product in addedLines needs a volume unit (gal, liter, bbl): a weight or count unit is refused with 400 FUEL_LINE_NEEDS_VOLUME_UNIT. If you cannot map the ordered lines at all, send lines: [] with the whole load in addedLines — every ordered line is recorded as not loaded and the added lines carry the actuals UNPRICED (the office prices them by hand)",
+        "summary": "Confirm pickup — multi-BOL payload (bols[] + per-line actuals) or empty body to advance state. On /v1/public/* it auto-advances the order to IN_TRANSIT; the portal route stops at CONFIRMED (Load complete) and start-transit is a separate step. Per line, the loaded-from supplier is supplierId (directory UUID) OR supplierName (ad-hoc plain text for a supplier not on the platform) — never both. lines[] is matched by orderLineIndex, never by product name: one entry per ordered line, except a line loaded under several BOLs (a split load with one BOL per stop), which takes one entry per BOL, each with a different linkedBolIndex and the gallons on that BOL; the loaded totals of the line are the sum, and bols[].lines[] on the order read shows what each BOL carried — set loadedProduct to the product name actually loaded when it differs from (or is just your name for) the ordered one; it is stored as a substitution and shown on the order. addedLines is for product loaded BEYOND the order; set linkedBolIndex on an added line to the BOL it was loaded under, or bols[].lines[] on the order read lists it under no BOL. pickup.gallonsLoaded sums lines[] only, never addedLines. A fuel product in addedLines needs a volume unit (gal, liter, bbl): a weight or count unit is refused with 400 FUEL_LINE_NEEDS_VOLUME_UNIT. If you cannot map the ordered lines at all, send lines: [] with the whole load in addedLines — every ordered line is recorded as not loaded and the added lines carry the actuals UNPRICED (the office prices them by hand)",
         "parameters": [
           {
             "name": "id",
@@ -21161,6 +21161,12 @@
                               "minimum": 0,
                               "maximum": 2147483647,
                               "multipleOf": 0.001
+                            },
+                            "linkedBolIndex": {
+                              "nullable": true,
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9007199254740991
                             }
                           },
                           "required": [
